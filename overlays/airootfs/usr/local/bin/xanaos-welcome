@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+# Ce lanceur automatique ne concerne que le compte de l'environnement Live.
+[[ "$(id -un)" == liveuser ]] || exit 0
+sleep 3
+exec /usr/local/bin/xanaos-installer

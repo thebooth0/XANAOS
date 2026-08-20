@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+# Le paquet Calamares CachyOS peut être réinstallé juste avant son lancement.
+# Cette configuration doit donc pouvoir être rejouée après chaque mise à jour.
+calamares_root="${XANAOS_CALAMARES_ROOT:-}"
+calamares_root="${calamares_root%/}"
+while IFS= read -r -d '' settings; do
+    sed -i 's/^branding: cachyos$/branding: xanaos/' "$settings"
+done < <(find \
+    "$calamares_root/etc/calamares" \
+    "$calamares_root/usr/share/calamares" \
+    -maxdepth 1 -type f -name 'settings*.conf' -print0 2>/dev/null)
+
+bootloader_config="$calamares_root/etc/calamares/modules/bootloader.conf"
+if [[ -f "$bootloader_config" ]]; then
+    sed -i 's/^efiBootloaderId: "cachyos"$/efiBootloaderId: "xanaos"/' "$bootloader_config"
+    sed -i 's|^limineSplashLogo: .*|limineSplashLogo: "/usr/share/wallpapers/XanaOS/default.png"|' \
+        "$bootloader_config"
+fi
+
+users_config="$calamares_root/etc/calamares/modules/users.conf"
+if [[ -f "$users_config" ]]; then
+    # Le modèle amont produit actuellement « cachyos-x8664 ». Conserver un nom
+    # d'hôte Linux en minuscules et laisser l'utilisateur le modifier librement.
+    sed -i -E 's|^([[:space:]]*template:)[[:space:]]*"cachyos-\$\{cpu\}"|\1 "xanaos"|' \
+        "$users_config"
+fi
+
+# Le module CachyOS écrit ce titre directement dans limine.conf. Le corriger
+# avant que Calamares installe le chargeur.
+limine_module="$calamares_root/usr/lib/calamares/modules/bootloader/main.py"
+if [[ -f "$limine_module" ]]; then
+    sed -i 's|config_file.write(f"/+CachyOS|config_file.write(f"/+XanaOS|' \
+        "$limine_module"
+fi
+bootloader_post="$calamares_root/etc/calamares/scripts/bootloader-post-setup"
+if [[ -f "$bootloader_post" ]]; then
+    sed -i 's/TARGET_OS_NAME="CachyOS"/TARGET_OS_NAME="XanaOS"/g' \
+        "$bootloader_post"
+fi
+
+pacstrap_config="$calamares_root/etc/calamares/modules/pacstrap.conf"
+if [[ -f "$pacstrap_config" ]]; then
+    for payload in \
+        /usr/local/bin/xanaos-target-setup \
+        /usr/share/xanaos/target-overlay.tar.zst \
+        /usr/share/xanaos/packages.target \
+        /usr/share/wallpapers/XanaOS/default.png; do
+        grep -Fq "  - \"$payload\"" "$pacstrap_config" || \
+            sed -i "/^postInstallFiles:/a\  - \"$payload\"" "$pacstrap_config"
+    done
+fi
+
+packages_config="$calamares_root/etc/calamares/modules/packages_online.conf"
+packages_manifest="$calamares_root/usr/share/xanaos/packages.target"
+if [[ -f "$packages_config" && -f "$packages_manifest" ]]; then
+    sed -i '/^# XANAOS TARGET PACKAGES BEGIN$/,/^# XANAOS TARGET PACKAGES END$/d' \
+        "$packages_config"
+    {
+        printf '%s\n' '# XANAOS TARGET PACKAGES BEGIN'
+        printf '%s\n' 'operations:' '  - install:'
+        while IFS= read -r package || [[ -n "$package" ]]; do
+            [[ -z "$package" || "$package" == \#* ]] && continue
+            printf '    - %s\n' "$package"
+        done < "$packages_manifest"
+        printf '%s\n' '# XANAOS TARGET PACKAGES END'
+    } >> "$packages_config"
+fi
+
+# Cette instance s'exécute dans le chroot cible après le bootloader et après la
+# création de l'utilisateur. C'est le point fiable pour terminer XanaOS.
+shellprocess_config="$calamares_root/etc/calamares/modules/shellprocess.conf"
+if [[ -f "$shellprocess_config" ]]; then
+    sed -i '/^    # XANAOS TARGET SETUP BEGIN$/,/^    # XANAOS TARGET SETUP END$/d' \
+        "$shellprocess_config"
+    {
+        printf '%s\n' \
+            '    # XANAOS TARGET SETUP BEGIN' \
+            '    - command: "/usr/local/bin/xanaos-target-setup ${USER}"' \
+            '      timeout: 7200' \
+            '      verbose: true' \
+            '    # XANAOS TARGET SETUP END'
+    } >> "$shellprocess_config"
+fi

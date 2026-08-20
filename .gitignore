@@ -1,0 +1,24 @@
+/upstream/
+/out/
+/work/
+/build/
+
+# Images et journaux générés localement
+*.iso
+*.iso.sha256
+*.log
+
+# Identifiants et clés : ne jamais les versionner
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+*.pfx
+
+# Éditeurs et fichiers temporaires
+/.idea/
+/.vscode/
+*~
+.DS_Store

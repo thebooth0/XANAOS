@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+[[ "$EUID" -ne 0 ]] || exit 0
+/usr/local/bin/xanaos-user-setup
+
+state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/xanaos"
+plasma_marker="$state_dir/plasma-firstboot-complete"
+[[ -e "$plasma_marker" ]] && exit 0
+
+wallpaper='/usr/share/wallpapers/XanaOS/default.png'
+wallpaper_applied=false
+
+# Calamares crée l'utilisateur avant que la surcouche soit extraite : le
+# raccourci d'autostart doit donc être copié dans son HOME par user-setup. Une
+# fois Plasma réellement disponible, appliquer le fond à tous les écrans et à
+# l'activité active. Quelques secondes de délai couvrent le premier démarrage.
+for _attempt in {1..20}; do
+    if command -v qdbus6 >/dev/null 2>&1 && \
+       qdbus6 org.kde.plasmashell /PlasmaShell \
+           org.kde.PlasmaShell.evaluateScript "
+        var allDesktops = desktops();
+        for (var i = 0; i < allDesktops.length; i++) {
+          var d = allDesktops[i];
+          d.wallpaperPlugin = 'org.kde.image';
+          d.currentConfigGroup = Array('Wallpaper', 'org.kde.image', 'General');
+          d.writeConfig('Image', 'file://$wallpaper');
+          d.writeConfig('PreviewImage', 'file://$wallpaper');
+        }" >/dev/null 2>&1; then
+        wallpaper_applied=true
+    fi
+
+    if command -v plasma-apply-wallpaperimage >/dev/null 2>&1 && \
+       plasma-apply-wallpaperimage --fill-mode preserveAspectCrop \
+           "$wallpaper" >/dev/null 2>&1; then
+        wallpaper_applied=true
+    fi
+
+    [[ "$wallpaper_applied" == true ]] && break
+    sleep 1
+done
+
+if [[ "$wallpaper_applied" == true ]]; then
+    install -d -m 0700 "$state_dir"
+    touch "$plasma_marker"
+    rm -f -- "${XDG_CONFIG_HOME:-$HOME/.config}/autostart/xanaos-firstboot.desktop"
+fi

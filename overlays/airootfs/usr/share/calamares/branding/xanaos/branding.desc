@@ -1,0 +1,32 @@
+---
+componentName: xanaos
+welcomeStyleCalamares: false
+welcomeExpandingLogo: true
+windowExpanding: normal
+windowSize: 1100px,520px
+windowPlacement: center
+sidebar: widget,left
+navigation: widget
+
+strings:
+    productName: XanaOS
+    shortProductName: XanaOS
+    version: 0.1-dev
+    shortVersion: 0.1-dev
+    versionedName: XanaOS
+    shortVersionedName: XanaOS
+    bootloaderEntryName: XanaOS
+
+images:
+    productLogo: logo.png
+    productIcon: icon.png
+    productWelcome: welcome.png
+
+style:
+    SidebarBackground: "#21152e"
+    SidebarText: "#ffffff"
+    SidebarTextCurrent: "#21152e"
+    SidebarBackgroundCurrent: "#b22fe2"
+
+slideshow: show.qml
+slideshowAPI: 2

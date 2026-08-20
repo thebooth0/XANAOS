@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+[[ "$(id -un)" == liveuser ]] || {
+    command -v kdialog >/dev/null && kdialog --error "L'installateur XanaOS est disponible uniquement dans la session Live."
+    exit 1
+}
+
+exec /usr/local/bin/calamares-online.sh
