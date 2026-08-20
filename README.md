@@ -25,6 +25,28 @@ Le résultat est copié dans `out/` avec un horodatage dans son nom, par exemple
 `XanaOS-0.1-dev-20260816-1600-x86_64.iso`. Utilise toujours le fichier le plus
 récent dans la VM ; une somme SHA-256 est créée à côté.
 
+## Publication d'une ISO
+
+Les ISO restent dans `out/` et ne sont jamais ajoutées à Git. Après avoir testé
+l'image et publié les sources sur `origin/main`, crée une Release Gitea avec :
+
+```bash
+make release \
+    VERSION=v0.1-dev-20260818-1907 \
+    ISO=out/XanaOS-0.1-dev-20260818-1907-x86_64.iso \
+    CHANNEL=prerelease
+```
+
+Le script vérifie la somme SHA-256, récupère le jeton HTTPS depuis le
+gestionnaire d'identifiants Git, crée d'abord un brouillon, envoie l'ISO et son
+checksum, puis rend la Release publique. Utilise `CHANNEL=stable` uniquement
+pour une image validée destinée aux utilisateurs finaux.
+
+La dernière version stable est exposée par l'API Gitea à l'adresse
+`https://git.joycraft.fr/api/v1/repos/The_booth/XanaOS/releases/latest`. Le site
+web peut lire son champ `assets[].browser_download_url` pour rediriger le bouton
+de téléchargement vers l'ISO courante.
+
 Pendant l'installation, Calamares transfère une archive XanaOS dans le nouveau
 système et exécute `xanaos-target-setup` après l'installation du bootloader. Le
 script configure tous les comptes humains déjà créés. Au premier lancement de
