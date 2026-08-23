@@ -54,10 +54,10 @@ configure_limine_files() {
         while IFS= read -r -d '' limine_config; do
             sed -i \
                 -e 's|/+CachyOS|/+XanaOS|g' \
-                -e 's|^[[:space:]]*default_entry:.*|default_entry: XanaOS/linux-cachyos|' \
+                -e 's|^[[:space:]]*default_entry:.*|default_entry: XanaOS#1/linux-cachyos|' \
                 "$limine_config"
             if ! grep -q '^[[:space:]]*default_entry:' "$limine_config"; then
-                sed -i '1i default_entry: XanaOS/linux-cachyos' "$limine_config"
+                sed -i '1i default_entry: XanaOS#1/linux-cachyos' "$limine_config"
             fi
         done < <(find "$boot_root" -xdev -type f -name limine.conf -print0 2>/dev/null)
     done
@@ -165,7 +165,7 @@ if command -v limine-update >/dev/null 2>&1; then
     limine-update
 fi
 # limine-update peut réécrire l'en-tête global : garantir le choix du noyau
-# CachyOS standard dans le fichier réellement utilisé au prochain démarrage.
+# standard dans le second groupe XanaOS au prochain démarrage.
 configure_limine_files
 
 rm -f -- "$archive"

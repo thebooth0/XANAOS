@@ -6,6 +6,7 @@ assets_dir="$project_root/assets"
 required=(
     Makefile README.md config/packages.extra
     scripts/prepare.sh scripts/build.sh scripts/check.sh scripts/clean.sh scripts/brand-boot.sh scripts/customize-airootfs.sh
+    scripts/publish-release.sh scripts/publish-v1.0.sh
     overlays/airootfs/etc/hostname overlays/airootfs/etc/xanaos-release
     overlays/airootfs/usr/local/bin/xanaos-firstboot
     overlays/airootfs/usr/local/bin/xanaos-user-setup
@@ -224,12 +225,12 @@ grep -Fq 'config_file.write(f"/+XanaOS' \
     printf '%s\n' 'Correctif Limine XanaOS absent.' >&2
     exit 1
 }
-grep -Fq 'default_entry: XanaOS/linux-cachyos' \
+grep -Fq 'default_entry: XanaOS#1/linux-cachyos' \
     "$project_root/overlays/airootfs/usr/local/lib/xanaos/configure-calamares" || {
     printf '%s\n' 'Sélection Limine du noyau standard absente de Calamares.' >&2
     exit 1
 }
-grep -Fq 'default_entry: XanaOS/linux-cachyos' \
+grep -Fq 'default_entry: XanaOS#1/linux-cachyos' \
     "$project_root/overlays/airootfs/usr/local/bin/xanaos-target-setup" || {
     printf '%s\n' 'Sélection Limine du noyau standard absente de la post-installation.' >&2
     exit 1

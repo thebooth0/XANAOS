@@ -27,13 +27,13 @@ if [[ -f "$users_config" ]]; then
         "$users_config"
 fi
 
-# Le module CachyOS écrit ces valeurs directement dans limine.conf. Utiliser
-# le chemin complet du noyau standard : l'ancien index 2 sélectionnait le
-# groupe XanaOS lui-même au lieu d'un noyau amorçable.
+# Le module CachyOS écrit ces valeurs directement dans limine.conf. Deux
+# entrées sœurs sont affichées sous le nom XanaOS ; Limine suffixe la seconde
+# par #1 dans un chemin. C'est elle qui contient les noyaux amorçables.
 limine_module="$calamares_root/usr/lib/calamares/modules/bootloader/main.py"
 if [[ -f "$limine_module" ]]; then
     sed -i \
-        -e 's|config_file.write("default_entry: 2\\n")|config_file.write("default_entry: XanaOS/linux-cachyos\\n")|' \
+        -e 's|config_file.write("default_entry: [^"]*\\n")|config_file.write("default_entry: XanaOS#1/linux-cachyos\\n")|' \
         -e 's|config_file.write(f"/+CachyOS|config_file.write(f"/+XanaOS|' \
         "$limine_module"
 fi

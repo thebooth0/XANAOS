@@ -48,6 +48,20 @@ La dernière version stable est exposée par l'API Gitea à l'adresse
 web peut lire son champ `assets[].browser_download_url` pour rediriger le bouton
 de téléchargement vers l'ISO courante.
 
+Pour publier directement la version stable `v1.0`, après avoir commité et poussé
+les sources, utilise :
+
+```bash
+./scripts/publish-v1.0.sh
+```
+
+Le script sélectionne la dernière ISO présente dans `out/` et demande une
+confirmation. Il est aussi possible d’indiquer explicitement l’image :
+
+```bash
+./scripts/publish-v1.0.sh out/XanaOS-0.1-dev-AAAAMMJJ-HHMM-x86_64.iso
+```
+
 Pendant l'installation, Calamares transfère une archive XanaOS dans le nouveau
 système et exécute `xanaos-target-setup` après l'installation du bootloader. Le
 script configure tous les comptes humains déjà créés. Au premier lancement de
