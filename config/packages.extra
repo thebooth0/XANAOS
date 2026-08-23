@@ -25,8 +25,20 @@ vscodium
 obsidian
 remmina
 steam
-cachyos-gaming-applications
-cachyos-gaming-meta
+# Les méta-paquets CachyOS gaming peuvent devenir temporairement
+# ininstallables lorsque des bibliothèques 32 bits quittent multilib. Garder
+# leurs composants principaux explicites rend le Live et Calamares robustes.
+gamescope
+goverlay
+lib32-mangohud
+mangohud
+proton-cachyos-slr
+umu-launcher
+protontricks
+wine-cachyos-opt
+winetricks
+vulkan-tools
+wqy-zenhei
 libinput
 libinput-tools
 sshfs
@@ -72,6 +84,8 @@ kde-gtk-config
 kdeconnect
 kdegraphics-thumbnailers
 kdeplasma-addons
+ksystemstats
+libksysguard
 libplasma
 phonon-qt6-vlc
 plasma-browser-integration

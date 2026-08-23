@@ -8,7 +8,9 @@ state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/xanaos"
 plasma_marker="$state_dir/plasma-firstboot-complete"
 [[ -e "$plasma_marker" ]] && exit 0
 
-wallpaper='/usr/share/wallpapers/XanaOS/default.png'
+wallpaper_plugin='org.xanaos.supercomputer'
+wallpaper_package="/usr/share/plasma/wallpapers/$wallpaper_plugin"
+fallback_wallpaper='/usr/share/wallpapers/XanaOS/default.png'
 wallpaper_applied=false
 
 # Calamares crée l'utilisateur avant que la surcouche soit extraite : le
@@ -16,24 +18,27 @@ wallpaper_applied=false
 # fois Plasma réellement disponible, appliquer le fond à tous les écrans et à
 # l'activité active. Quelques secondes de délai couvrent le premier démarrage.
 for _attempt in {1..20}; do
-    if command -v qdbus6 >/dev/null 2>&1 && \
-       qdbus6 org.kde.plasmashell /PlasmaShell \
-           org.kde.PlasmaShell.evaluateScript "
-        var allDesktops = desktops();
-        for (var i = 0; i < allDesktops.length; i++) {
-          var d = allDesktops[i];
-          d.wallpaperPlugin = 'org.kde.image';
-          d.currentConfigGroup = Array('Wallpaper', 'org.kde.image', 'General');
-          d.writeConfig('Image', 'file://$wallpaper');
-          d.writeConfig('PreviewImage', 'file://$wallpaper');
-        }" >/dev/null 2>&1; then
-        wallpaper_applied=true
-    fi
-
-    if command -v plasma-apply-wallpaperimage >/dev/null 2>&1 && \
-       plasma-apply-wallpaperimage --fill-mode preserveAspectCrop \
-           "$wallpaper" >/dev/null 2>&1; then
-        wallpaper_applied=true
+    if [[ -f "$wallpaper_package/metadata.json" ]]; then
+        if command -v qdbus6 >/dev/null 2>&1 && \
+           qdbus6 org.kde.plasmashell /PlasmaShell \
+               org.kde.PlasmaShell.evaluateScript "
+            var allDesktops = desktops();
+            for (var i = 0; i < allDesktops.length; i++) {
+              var d = allDesktops[i];
+              d.wallpaperPlugin = '$wallpaper_plugin';
+              d.currentConfigGroup = Array(
+                  'Wallpaper', '$wallpaper_plugin', 'General');
+            }" >/dev/null 2>&1; then
+            wallpaper_applied=true
+        fi
+    else
+        # Le PNG reste utilisable si le paquet dynamique a été retiré d'une
+        # installation existante ou ne peut plus être trouvé.
+        if command -v plasma-apply-wallpaperimage >/dev/null 2>&1 && \
+           plasma-apply-wallpaperimage --fill-mode preserveAspectCrop \
+               "$fallback_wallpaper" >/dev/null 2>&1; then
+            wallpaper_applied=true
+        fi
     fi
 
     [[ "$wallpaper_applied" == true ]] && break

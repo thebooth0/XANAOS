@@ -10,14 +10,16 @@ extra_packages="$project_root/config/packages.extra"
 assets_dir="$project_root/assets"
 images_dir="$assets_dir/media/images"
 videos_dir="$assets_dir/media/live-wallpapers"
+wallpaper_package="$project_root/wallpaper/org.xanaos.supercomputer"
 plymouth_archive="$assets_dir/plymouth/code-lyoko-luks-v6.zip"
 plymouth_success_frames="$assets_dir/plymouth/animation_success"
 plymouth_shutdown_frames="$assets_dir/plymouth/animation_shutdown"
 ascii_logo="$assets_dir/fastfetch/XANA_ASCII.txt"
 bashrc_additions="$assets_dir/shell/add.bashrc"
-wallpaper="$images_dir/hp7aonu41m261_upscale.png"
+wallpaper="$wallpaper_package/contents/images/background.png"
 xana_logo="$assets_dir/logo_xana.png"
 plasma_assets="$assets_dir/plasma"
+calamares_boost_compat="$assets_dir/compat/calamares-boost-1.91"
 
 if ! command -v git >/dev/null; then
     printf '%s\n' 'Erreur : git est requis pour récupérer CachyOS.' >&2
@@ -40,6 +42,13 @@ fi
 for required_source in \
     "$images_dir" \
     "$videos_dir" \
+    "$wallpaper_package/metadata.json" \
+    "$wallpaper_package/contents/ui/main.qml" \
+    "$wallpaper_package/contents/images/background.png" \
+    "$wallpaper_package/contents/fonts/gunship.ttf" \
+    "$calamares_boost_compat/libboost_python314.so.1.91.0" \
+    "$calamares_boost_compat/libboost_container.so.1.91.0" \
+    "$calamares_boost_compat/libboost_graph.so.1.91.0" \
     "$plymouth_archive" \
     "$plymouth_success_frames" \
     "$plymouth_shutdown_frames" \
@@ -51,7 +60,7 @@ for required_source in \
     }
 done
 [[ -f "$wallpaper" ]] || {
-    printf '%s\n' 'Fond XanaOS par défaut absent de assets/media/images.' >&2
+    printf '%s\n' 'Image de secours du fond dynamique XanaOS absente.' >&2
     exit 1
 }
 
@@ -69,6 +78,31 @@ sed -i '/^trap .*trap_exit EXIT.*An unknown error has occurred.* EXIT$/d' \
 # conservée dans /root puis appliquée *après* l'installation des paquets.
 install -d -m 0755 "$profile_root/root/xanaos-overlay"
 cp -a "$overlay_dir/." "$profile_root/root/xanaos-overlay/"
+# Compatibilité privée du programme d'installation Live. Ne pas placer ces
+# bibliothèques dans /usr/lib : seul Calamares doit charger Boost 1.91.
+install -d -m 0755 \
+    "$profile_root/root/xanaos-overlay/usr/lib/xanaos/calamares-boost-1.91"
+for compat_library in \
+    libboost_python314.so.1.91.0 \
+    libboost_container.so.1.91.0 \
+    libboost_graph.so.1.91.0; do
+    install -m 0755 "$calamares_boost_compat/$compat_library" \
+        "$profile_root/root/xanaos-overlay/usr/lib/xanaos/calamares-boost-1.91/$compat_library"
+done
+install -Dm644 "$calamares_boost_compat/LICENSE" \
+    "$profile_root/root/xanaos-overlay/usr/share/licenses/xanaos-calamares-boost-compat/LICENSE"
+# Installer le paquet Plasma globalement : il sera disponible dans la session
+# Live et dans tous les comptes du système installé, sans kpackagetool manuel.
+install -d -m 0755 \
+    "$profile_root/root/xanaos-overlay/usr/share/plasma/wallpapers"
+cp -a "$wallpaper_package" \
+    "$profile_root/root/xanaos-overlay/usr/share/plasma/wallpapers/"
+find "$profile_root/root/xanaos-overlay/usr/share/plasma/wallpapers/org.xanaos.supercomputer" \
+    -type d -exec chmod 0755 {} +
+find "$profile_root/root/xanaos-overlay/usr/share/plasma/wallpapers/org.xanaos.supercomputer" \
+    -type f -exec chmod 0644 {} +
+# L'image de fond du paquet sert aussi de secours si le paquet dynamique est
+# absent, et d'illustration statique pour les composants qui l'exigent.
 install -Dm644 "$wallpaper" \
     "$profile_root/root/xanaos-overlay/usr/share/wallpapers/XanaOS/default.png"
 install -Dm644 "$xana_logo" \
@@ -106,10 +140,13 @@ rm -f \
     "$target_stage/etc/hostname" \
     "$target_stage/etc/skel/.config/autostart/xanaos-welcome.desktop" \
     "$target_stage/usr/local/bin/xanaos-installer" \
+    "$target_stage/usr/local/bin/xanaos-calamares" \
     "$target_stage/usr/local/bin/xanaos-welcome" \
     "$target_stage/usr/share/applications/xanaos-installer.desktop" \
     "$target_stage/usr/local/lib/xanaos/configure-calamares"
 rm -rf -- "$target_stage/usr/share/calamares"
+rm -rf -- "$target_stage/usr/lib/xanaos/calamares-boost-1.91"
+rm -rf -- "$target_stage/usr/share/licenses/xanaos-calamares-boost-compat"
 
 install -d -m 0755 \
     "$target_stage/usr/share/xanaos/media/Images" \

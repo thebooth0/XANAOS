@@ -1,0 +1,19 @@
+{
+  "KPackageStructure": "Plasma/Wallpaper",
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "XANA OS"
+      }
+    ],
+    "Category": "",
+    "Description": "Fond d'écran dynamique style supercalculateur avec statistiques système réelles.",
+    "Icon": "utilities-system-monitor",
+    "Id": "org.xanaos.supercomputer",
+    "License": "GPL-3.0-or-later",
+    "Name": "XANA Supercalculateur",
+    "Version": "1.2.0"
+  },
+  "X-KDE-ParentApp": "org.kde.plasmashell",
+  "X-Plasma-API-Minimum-Version": "6.0"
+}

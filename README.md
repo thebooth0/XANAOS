@@ -8,6 +8,7 @@ au moment du build et ne modifie jamais une ISO publiée.
 
 - `assets/` : toutes les ressources XanaOS utilisées par le build (marque,
   Plasma, médias utilisateurs, Plymouth, Fastfetch et ajouts Bash) ;
+- `wallpaper/` : paquet Plasma 6 du fond dynamique XANA Supercalculateur ;
 - `overlays/airootfs/` : fichiers injectés dans l'environnement Live et dans le système installé ;
 - `config/packages.extra` : paquets installés dans le Live et dans le système cible ;
 - `scripts/` : préparation, compilation et validation ;
@@ -55,10 +56,10 @@ Le nom d’hôte proposé par défaut dans Calamares est `xanaos`.
 
 Pour chaque utilisateur, XanaOS installe notamment :
 
-- la configuration Plasma, le logo et le fond par défaut ;
+- la configuration Plasma, le logo et le fond dynamique XANA par défaut ;
 - les images dans le dossier XDG Images ;
 - les vidéos dans le dossier XDG Vidéos, sous `Live_Wallpaper` ;
-- le plugin Plasma Smart Video Wallpaper Reborn utilisé par la configuration ;
+- le plugin Plasma Smart Video Wallpaper Reborn, disponible comme option ;
 - Fastfetch, les ajouts Bash et les AppImages téléchargées ;
 - un fichier d'autostart masquant CachyOS Hello.
 
@@ -68,12 +69,17 @@ les Flatpaks, SecLists et le thème SDDM. Son journal se trouve dans
 `/var/log/xanaos-postinstall.log`. Si un téléchargement externe échoue, il peut
 être relancé avec `sudo xanaos-online-setup`.
 
+Le média Live lance la version de Calamares intégrée à l'ISO, sans mise à jour
+partielle au démarrage. Une compatibilité Boost privée et limitée à Calamares
+est fournie dans `assets/compat/` tant que le paquet CachyOS 3.4.2-13 reste lié
+à Boost 1.91 ; elle n'est pas installée sur le système final.
+
 ## Ressources XanaOS
 
 Le projet est autonome : toutes les données nécessaires se trouvent dans
-`assets/`. Les images, vidéos, le thème Plymouth, le logo Fastfetch et les
-ajouts Bash sont empaquetés dans l'archive cible. Vérifie les droits de
-redistribution des médias avant de publier l'ISO.
+`assets/` et `wallpaper/`. Les images, vidéos, le fond dynamique, le thème
+Plymouth, le logo Fastfetch et les ajouts Bash sont empaquetés dans l'archive
+cible. Vérifie les droits de redistribution des médias avant de publier l'ISO.
 
 Les 159 images de démarrage et les 55 images d’arrêt Plymouth sont conservées
 dans `assets/plymouth/animation_success` et

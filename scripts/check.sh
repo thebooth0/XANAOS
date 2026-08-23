@@ -12,6 +12,7 @@ required=(
     overlays/airootfs/usr/local/bin/xanaos-target-setup
     overlays/airootfs/usr/local/bin/xanaos-welcome
     overlays/airootfs/usr/local/bin/xanaos-installer
+    overlays/airootfs/usr/local/bin/xanaos-calamares
     overlays/airootfs/usr/local/sbin/xanaos-online-setup
     overlays/airootfs/usr/share/applications/xanaos-installer.desktop
     overlays/airootfs/usr/local/lib/xanaos/configure-calamares
@@ -23,8 +24,17 @@ required=(
     assets/plasma/plasma-org.kde.plasma.desktop-appletsrc
     assets/fastfetch/XANA_ASCII.txt
     assets/shell/add.bashrc
+    assets/compat/calamares-boost-1.91/README.md
+    assets/compat/calamares-boost-1.91/LICENSE
+    assets/compat/calamares-boost-1.91/libboost_python314.so.1.91.0
+    assets/compat/calamares-boost-1.91/libboost_container.so.1.91.0
+    assets/compat/calamares-boost-1.91/libboost_graph.so.1.91.0
     assets/media/images/hp7aonu41m261_upscale.png
     assets/media/live-wallpapers/solo-leveling.3840x2160.mp4
+    wallpaper/org.xanaos.supercomputer/metadata.json
+    wallpaper/org.xanaos.supercomputer/contents/ui/main.qml
+    wallpaper/org.xanaos.supercomputer/contents/images/background.png
+    wallpaper/org.xanaos.supercomputer/contents/fonts/gunship.ttf
     assets/plymouth/code-lyoko-luks-v6.zip
     overlays/airootfs/usr/share/xanaos/fastfetch/config.jsonc
     overlays/airootfs/usr/share/xanaos/autostart/cachyos-hello.desktop
@@ -63,6 +73,36 @@ bash -n \
     "$project_root"/overlays/airootfs/usr/local/bin/xanaos-* \
     "$project_root"/overlays/airootfs/usr/local/sbin/xanaos-online-setup \
     "$project_root"/overlays/airootfs/usr/local/lib/xanaos/configure-calamares
+
+compat_dir="$assets_dir/compat/calamares-boost-1.91"
+expected_compat_checksums='f81cd4d80385c8d27195217f2108f66a7ea915a23088d8ae88af2d63498a59b9  libboost_container.so.1.91.0
+271856af7a6a7db41c1aca7f94d2b8fc1a95b54c203f4e936331d255e79248dd  libboost_graph.so.1.91.0
+fdc6a2b2f5c9e4f52caaef485dac461e87f81cdfe2a2dac015e0184a7011f77a  libboost_python314.so.1.91.0'
+actual_compat_checksums="$(
+    cd "$compat_dir"
+    sha256sum \
+        libboost_container.so.1.91.0 \
+        libboost_graph.so.1.91.0 \
+        libboost_python314.so.1.91.0
+)"
+[[ "$actual_compat_checksums" == "$expected_compat_checksums" ]] || {
+    printf '%s\n' 'Bibliothèques de compatibilité Calamares altérées.' >&2
+    exit 1
+}
+for library in \
+    libboost_python314.so.1.91.0 \
+    libboost_container.so.1.91.0 \
+    libboost_graph.so.1.91.0; do
+    readelf -d "$compat_dir/$library" | grep -Fq "Library soname: [$library]" || {
+        printf 'SONAME de compatibilité Calamares invalide : %s\n' "$library" >&2
+        exit 1
+    }
+done
+grep -Fq "compat_dir='/usr/lib/xanaos/calamares-boost-1.91'" \
+    "$project_root/overlays/airootfs/usr/local/bin/xanaos-calamares" || {
+    printf '%s\n' 'Activation de la compatibilité Boost dans Calamares absente.' >&2
+    exit 1
+}
 
 image_count="$(find "$assets_dir/media/images" -maxdepth 1 -type f | wc -l)"
 video_count="$(find "$assets_dir/media/live-wallpapers" -maxdepth 1 -type f | wc -l)"
@@ -132,6 +172,48 @@ if grep -Eq '^lib32-nvidia-(390xx|470xx|580xx)-utils$' \
     exit 1
 fi
 
+# Éviter les méta-paquets gaming : ils ont déjà référencé des paquets retirés
+# de multilib (lib32-mpg123, lib32-giflib, lib32-openal), ce qui bloque à la
+# fois mkarchiso et l'installation en ligne de Calamares.
+if grep -Eq '^cachyos-gaming-(applications|meta)$' \
+    "$project_root/config/packages.extra"; then
+    printf '%s\n' 'Méta-paquet CachyOS gaming non robuste dans packages.extra.' >&2
+    exit 1
+fi
+gaming_stack=(
+    steam lutris gamescope goverlay lib32-mangohud mangohud
+    proton-cachyos-slr umu-launcher protontricks wine-cachyos-opt
+    winetricks vulkan-tools wqy-zenhei
+)
+for package in "${gaming_stack[@]}"; do
+    grep -Fqx "$package" "$project_root/config/packages.extra" || {
+        printf 'Composant gaming explicite manquant : %s\n' "$package" >&2
+        exit 1
+    }
+done
+
+for package in ksystemstats libksysguard plasma-systemmonitor; do
+    grep -Fqx "$package" "$project_root/config/packages.extra" || {
+        printf 'Dépendance du fond dynamique absente : %s\n' "$package" >&2
+        exit 1
+    }
+done
+grep -Fq '"Id": "org.xanaos.supercomputer"' \
+    "$project_root/wallpaper/org.xanaos.supercomputer/metadata.json" || {
+    printf '%s\n' 'Identifiant du paquet de fond dynamique invalide.' >&2
+    exit 1
+}
+[[ "$(grep -Fxc 'wallpaperplugin=org.xanaos.supercomputer' \
+    "$project_root/assets/plasma/plasma-org.kde.plasma.desktop-appletsrc")" -eq 4 ]] || {
+    printf '%s\n' 'Le fond dynamique n’est pas sélectionné sur tous les bureaux Plasma.' >&2
+    exit 1
+}
+grep -Fq "wallpaper_plugin='org.xanaos.supercomputer'" \
+    "$project_root/overlays/airootfs/usr/local/bin/xanaos-firstboot" || {
+    printf '%s\n' 'Application du fond dynamique au premier démarrage absente.' >&2
+    exit 1
+}
+
 grep -Fq 'xanaos-target-setup ${USER}' \
     "$project_root/overlays/airootfs/usr/local/lib/xanaos/configure-calamares" || {
     printf '%s\n' 'Branchement Calamares cible absent.' >&2
@@ -142,6 +224,22 @@ grep -Fq 'config_file.write(f"/+XanaOS' \
     printf '%s\n' 'Correctif Limine XanaOS absent.' >&2
     exit 1
 }
+grep -Fq 'default_entry: XanaOS/linux-cachyos' \
+    "$project_root/overlays/airootfs/usr/local/lib/xanaos/configure-calamares" || {
+    printf '%s\n' 'Sélection Limine du noyau standard absente de Calamares.' >&2
+    exit 1
+}
+grep -Fq 'default_entry: XanaOS/linux-cachyos' \
+    "$project_root/overlays/airootfs/usr/local/bin/xanaos-target-setup" || {
+    printf '%s\n' 'Sélection Limine du noyau standard absente de la post-installation.' >&2
+    exit 1
+}
+if grep -Fq 'default_entry: XanaOS/linux-cachyos-lts' \
+    "$project_root/overlays/airootfs/usr/local/lib/xanaos/configure-calamares" \
+    "$project_root/overlays/airootfs/usr/local/bin/xanaos-target-setup"; then
+    printf '%s\n' 'Une sélection Limine LTS résiduelle est encore configurée.' >&2
+    exit 1
+fi
 grep -Fq '\1 "xanaos"' \
     "$project_root/overlays/airootfs/usr/local/lib/xanaos/configure-calamares" || {
     printf '%s\n' 'Nom d’hôte XanaOS par défaut absent de Calamares.' >&2

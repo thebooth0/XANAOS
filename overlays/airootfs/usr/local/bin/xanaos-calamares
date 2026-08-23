@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+compat_dir='/usr/lib/xanaos/calamares-boost-1.91'
+
+# cachyos-calamares-next 3.4.2-13 a été lié avec Boost 1.91 tandis que les
+# dépôts Arch livrent désormais Boost 1.92. Isoler les anciennes bibliothèques
+# au processus Calamares évite de rétrograder le reste de la session Live.
+if [[ -d "$compat_dir" ]]; then
+    export LD_LIBRARY_PATH="$compat_dir${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+fi
+
+exec /usr/bin/calamares "$@"

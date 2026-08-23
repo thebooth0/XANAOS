@@ -47,6 +47,22 @@ set_config_value() {
     fi
 }
 
+configure_limine_files() {
+    local boot_root limine_config
+    for boot_root in /boot /efi /boot/efi; do
+        [[ -d "$boot_root" ]] || continue
+        while IFS= read -r -d '' limine_config; do
+            sed -i \
+                -e 's|/+CachyOS|/+XanaOS|g' \
+                -e 's|^[[:space:]]*default_entry:.*|default_entry: XanaOS/linux-cachyos|' \
+                "$limine_config"
+            if ! grep -q '^[[:space:]]*default_entry:' "$limine_config"; then
+                sed -i '1i default_entry: XanaOS/linux-cachyos' "$limine_config"
+            fi
+        done < <(find "$boot_root" -xdev -type f -name limine.conf -print0 2>/dev/null)
+    done
+}
+
 if [[ -f /etc/os-release ]]; then
     set_config_value /etc/os-release NAME '"XanaOS Linux"'
     set_config_value /etc/os-release PRETTY_NAME '"XanaOS"'
@@ -71,12 +87,7 @@ set_config_value /etc/default/limine TARGET_OS_NAME '"XanaOS"'
 if [[ -f /etc/limine-snapper-sync.conf ]]; then
     set_config_value /etc/limine-snapper-sync.conf TARGET_OS_NAME '"XanaOS"'
 fi
-for boot_root in /boot /efi /boot/efi; do
-    [[ -d "$boot_root" ]] || continue
-    while IFS= read -r -d '' limine_config; do
-        sed -i 's|/+CachyOS|/+XanaOS|g' "$limine_config"
-    done < <(find "$boot_root" -xdev -type f -name limine.conf -print0 2>/dev/null)
-done
+configure_limine_files
 
 if [[ -d /usr/share/plymouth/themes/code-lyoko-luks ]] && \
    command -v plymouth-set-default-theme >/dev/null 2>&1; then
@@ -153,6 +164,9 @@ if command -v limine-update >/dev/null 2>&1; then
     printf '%s\n' '==> Régénération de la configuration Limine'
     limine-update
 fi
+# limine-update peut réécrire l'en-tête global : garantir le choix du noyau
+# CachyOS standard dans le fichier réellement utilisé au prochain démarrage.
+configure_limine_files
 
 rm -f -- "$archive"
 touch /var/lib/xanaos/target-setup-complete

@@ -71,9 +71,9 @@ if [[ ! -d /usr/share/seclists/Discovery ]]; then
     fi
 fi
 
-# La configuration Plasma historique utilise ce plugin pour trois bureaux.
-# Il n'est pas fourni dans les ressources locales ; installer la version Plasma 6
-# officielle, épinglée à une version publiée.
+# Le fond XANA est utilisé par défaut. Conserver ce plugin vidéo supplémentaire
+# pour que les médias Live_Wallpaper livrés avec le système restent disponibles
+# comme choix facultatif dans Plasma.
 video_plugin='/usr/share/plasma/wallpapers/luisbocanegra.smart.video.wallpaper.reborn'
 if [[ ! -d "$video_plugin" ]]; then
     video_source="$temporary_dir/plasma-smart-video-wallpaper-reborn"
