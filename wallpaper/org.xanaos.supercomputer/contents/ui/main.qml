@@ -47,10 +47,139 @@ WallpaperItem {
     // Données techniques : monospace pour rester parfaitement lisibles.
     readonly property string hudFont: "monospace"
 
+    // La locale Qt suit celle de la session Plasma. Le français est utilisé
+    // pour fr, fr_FR, fr_CA, etc. ; l'anglais sert de langue de secours pour
+    // toutes les autres locales jusqu'à l'ajout d'un catalogue dédié.
+    readonly property string systemLanguage: {
+        var localeName = String(Qt.locale().name).toLowerCase().replace("-", "_")
+        return localeName === "fr" || localeName.indexOf("fr_") === 0 ? "fr" : "en"
+    }
+    readonly property var translations: ({
+        "fr": {
+            "systemStatus": "STATUT SYSTÈME",
+            "virtualCore": "CŒUR VIRTUEL",
+            "networkLink": "LIAISON RÉSEAU",
+            "analysisCenter": "CENTRE D'ANALYSE",
+            "terminal": "TERMINAL",
+            "scanner": "SCANNER",
+            "systemLogs": "LOGS SYSTÈME",
+            "virtualMap": "CARTE VIRTUELLE - SECTEUR LYOKO",
+            "adminAccess": "NIVEAU D'ACCÈS\nADMINISTRATEUR",
+            "systemIntegrity": "INTÉGRITÉ SYSTÈME",
+            "alert": "ALERTE",
+            "monitoring": "SURVEILLANCE",
+            "optimal": "OPTIMALE",
+            "warningShort": "ATTN",
+            "high": "HAUT",
+            "disk": "DISQUE",
+            "control": "CONTRÔLE",
+            "diagnostic": "DIAGNOSTIC",
+            "simulation": "SIMULATION",
+            "security": "SÉCURITÉ",
+            "reports": "RAPPORTS",
+            "interfaces": "INTERFACES",
+            "signal": "SIGNAL",
+            "frequency": "FRÉQUENCE",
+            "phase": "PHASE",
+            "coherence": "COHÉRENCE",
+            "entropy": "ENTROPIE",
+            "settings": "PARAMÈTRES",
+            "prediction": "PRÉDICTION",
+            "components": "COMPOSANTS",
+            "modeExploration": "MODE          EXPLORATION",
+            "targetUnknown": "CIBLE         INCONNUE",
+            "depth": "PROFONDEUR    -3200 m",
+            "resolutionUltra": "RÉSOLUTION    ULTRA",
+            "filterActive": "FILTRE        ACTIF",
+            "memory": "MÉMOIRE",
+            "storage": "STOCKAGE",
+            "sensors": "CAPTEURS",
+            "analysisRunning": "ANALYSE EN COURS",
+            "ksysguardConnected": "LIAISON KSystemStats ÉTABLIE",
+            "sensorSync": "SYNCHRONISATION DES CAPTEURS : OK",
+            "systemClock": "HORLOGE SYSTÈME",
+            "realTimeMetrics": "MÉTRIQUES TEMPS RÉEL",
+            "download": "TÉLÉCHARGEMENT",
+            "upload": "ENVOI",
+            "activeTower": "TOUR ACTIVE",
+            "inactiveTower": "TOUR INACTIVE",
+            "pointOfInterest": "POINT D'INTÉRÊT",
+            "threatDetected": "MENACE DÉTECTÉE",
+            "restrictedArea": "ZONE INTERDITE",
+            "activeScan": "SCAN\nACTIF",
+            "sensorInit": "INITIALISATION DES CAPTEURS",
+            "temperature": "TEMPÉRATURE",
+            "network": "RÉSEAU",
+            "state": "ÉTAT"
+        },
+        "en": {
+            "systemStatus": "SYSTEM STATUS",
+            "virtualCore": "VIRTUAL CORE",
+            "networkLink": "NETWORK LINK",
+            "analysisCenter": "ANALYSIS CENTER",
+            "terminal": "TERMINAL",
+            "scanner": "SCANNER",
+            "systemLogs": "SYSTEM LOGS",
+            "virtualMap": "VIRTUAL MAP - LYOKO SECTOR",
+            "adminAccess": "ACCESS LEVEL\nADMINISTRATOR",
+            "systemIntegrity": "SYSTEM INTEGRITY",
+            "alert": "ALERT",
+            "monitoring": "MONITORING",
+            "optimal": "OPTIMAL",
+            "warningShort": "WARN",
+            "high": "HIGH",
+            "disk": "DISK",
+            "control": "CONTROL",
+            "diagnostic": "DIAGNOSTIC",
+            "simulation": "SIMULATION",
+            "security": "SECURITY",
+            "reports": "REPORTS",
+            "interfaces": "INTERFACES",
+            "signal": "SIGNAL",
+            "frequency": "FREQUENCY",
+            "phase": "PHASE",
+            "coherence": "COHERENCE",
+            "entropy": "ENTROPY",
+            "settings": "SETTINGS",
+            "prediction": "PREDICTION",
+            "components": "COMPONENTS",
+            "modeExploration": "MODE          EXPLORATION",
+            "targetUnknown": "TARGET        UNKNOWN",
+            "depth": "DEPTH         -3200 m",
+            "resolutionUltra": "RESOLUTION    ULTRA",
+            "filterActive": "FILTER        ACTIVE",
+            "memory": "MEMORY",
+            "storage": "STORAGE",
+            "sensors": "SENSORS",
+            "analysisRunning": "ANALYSIS IN PROGRESS",
+            "ksysguardConnected": "KSystemStats LINK ESTABLISHED",
+            "sensorSync": "SENSOR SYNCHRONIZATION: OK",
+            "systemClock": "SYSTEM CLOCK",
+            "realTimeMetrics": "REAL-TIME METRICS",
+            "download": "DOWNLOAD",
+            "upload": "UPLOAD",
+            "activeTower": "ACTIVE TOWER",
+            "inactiveTower": "INACTIVE TOWER",
+            "pointOfInterest": "POINT OF INTEREST",
+            "threatDetected": "THREAT DETECTED",
+            "restrictedArea": "RESTRICTED AREA",
+            "activeScan": "ACTIVE\nSCAN",
+            "sensorInit": "SENSOR INITIALIZATION",
+            "temperature": "TEMPERATURE",
+            "network": "NETWORK",
+            "state": "STATUS"
+        }
+    })
+
     // Titres : Gunship si chargée, sinon fallback monospace.
     readonly property string titleFont: (gunshipFont.status === FontLoader.Ready && gunshipFont.name !== "")
                                         ? gunshipFont.name
                                         : hudFont
+
+    function t(key) {
+        var catalog = translations[systemLanguage] || translations.en
+        return catalog[key] !== undefined ? catalog[key] : key
+    }
 
     function p(value) {
         return Math.round(value * uiScale)
@@ -134,22 +263,26 @@ WallpaperItem {
         ctx.stroke()
     }
 
-    function healthState() {
+    function healthLevel() {
         var cpu = numeric(cpuUsage.value, 0)
         var ram = numeric(memoryUsage.value, 0)
         var disk = numeric(diskUsage.value, 0)
         if (cpu >= 90 || ram >= 90 || disk >= 95) {
-            return "ALERTE"
+            return "alert"
         }
         if (cpu >= 75 || ram >= 80 || disk >= 85) {
-            return "SURVEILLANCE"
+            return "monitoring"
         }
-        return "OPTIMALE"
+        return "optimal"
+    }
+
+    function healthState() {
+        return t(healthLevel())
     }
 
     function healthColor() {
-        var state = healthState()
-        return state === "ALERTE" ? red : (state === "SURVEILLANCE" ? orange : green)
+        var level = healthLevel()
+        return level === "alert" ? red : (level === "monitoring" ? orange : green)
     }
 
     // ---------------------------------------------------------------------
@@ -214,7 +347,7 @@ WallpaperItem {
 
         Text {
             x: root.p(43); y: root.p(62); width: root.p(150); height: root.p(20)
-            text: "STATUT SYSTÈME"
+            text: root.t("systemStatus")
             color: root.cyan
             font.family: root.titleFont; font.pixelSize: root.p(9); font.bold: true
             renderType: Text.NativeRendering
@@ -223,7 +356,7 @@ WallpaperItem {
 
         Text {
             x: root.p(47); y: root.p(355); width: root.p(160); height: root.p(19)
-            text: "CŒUR VIRTUEL"
+            text: root.t("virtualCore")
             color: root.cyan
             font.family: root.titleFont; font.pixelSize: root.p(9); font.bold: true
             renderType: Text.NativeRendering
@@ -232,7 +365,7 @@ WallpaperItem {
 
         Text {
             x: root.p(67); y: root.p(614); width: root.p(150); height: root.p(19)
-            text: "LIAISON RÉSEAU"
+            text: root.t("networkLink")
             color: root.cyan
             font.family: root.titleFont; font.pixelSize: root.p(9); font.bold: true
             renderType: Text.NativeRendering
@@ -241,7 +374,7 @@ WallpaperItem {
 
         Text {
             x: root.p(420); y: root.p(87); width: root.p(210); height: root.p(20)
-            text: "CENTRE D'ANALYSE"
+            text: root.t("analysisCenter")
             color: root.cyan
             font.family: root.titleFont; font.pixelSize: root.p(10); font.bold: true
             renderType: Text.NativeRendering
@@ -250,7 +383,7 @@ WallpaperItem {
 
         Text {
             x: root.p(1270); y: root.p(68); width: root.p(150); height: root.p(20)
-            text: "TERMINAL"
+            text: root.t("terminal")
             color: root.cyan
             font.family: root.titleFont; font.pixelSize: root.p(10); font.bold: true
             renderType: Text.NativeRendering
@@ -259,7 +392,7 @@ WallpaperItem {
 
         Text {
             x: root.p(1250); y: root.p(394); width: root.p(150); height: root.p(20)
-            text: "SCANNER"
+            text: root.t("scanner")
             color: root.cyan
             font.family: root.titleFont; font.pixelSize: root.p(10); font.bold: true
             renderType: Text.NativeRendering
@@ -268,7 +401,7 @@ WallpaperItem {
 
         Text {
             x: root.p(1255); y: root.p(674); width: root.p(180); height: root.p(20)
-            text: "LOGS SYSTÈME"
+            text: root.t("systemLogs")
             color: root.cyan
             font.family: root.titleFont; font.pixelSize: root.p(9); font.bold: true
             renderType: Text.NativeRendering
@@ -277,7 +410,7 @@ WallpaperItem {
 
         Text {
             x: root.p(467); y: root.p(550); width: root.p(320); height: root.p(20)
-            text: "CARTE VIRTUELLE - SECTEUR LYOKO"
+            text: root.t("virtualMap")
             color: root.cyan
             font.family: root.titleFont; font.pixelSize: root.p(9); font.bold: true
             renderType: Text.NativeRendering
@@ -290,7 +423,7 @@ WallpaperItem {
 
         Text {
             x: root.p(38); y: root.p(171); width: root.p(220); height: root.p(36)
-            text: "NIVEAU D'ACCÈS\nADMINISTRATEUR"
+            text: root.t("adminAccess")
             color: root.cyanSoft
             font.family: root.hudFont; font.pixelSize: root.p(8); font.bold: true
             lineHeight: 1.12
@@ -299,7 +432,7 @@ WallpaperItem {
 
         Text {
             x: root.p(38); y: root.p(207); width: root.p(130); height: root.p(16)
-            text: "INTÉGRITÉ SYSTÈME"
+            text: root.t("systemIntegrity")
             color: root.cyanSoft
             font.family: root.hudFont; font.pixelSize: root.p(7); font.bold: true
             renderType: Text.NativeRendering
@@ -353,7 +486,7 @@ WallpaperItem {
 
                 Item {
                     width: parent.width; height: root.p(17)
-                    Text { x: 0; width: root.p(42); height: parent.height; text: "DISK"; color: root.cyan; font.family: root.hudFont; font.pixelSize: root.p(8); font.bold: true; renderType: Text.NativeRendering; verticalAlignment: Text.AlignVCenter }
+                    Text { x: 0; width: root.p(42); height: parent.height; text: root.t("disk"); color: root.cyan; font.family: root.hudFont; font.pixelSize: root.p(8); font.bold: true; renderType: Text.NativeRendering; verticalAlignment: Text.AlignVCenter; fontSizeMode: Text.Fit; minimumPixelSize: root.p(6) }
                     Rectangle {
                         x: root.p(48); y: root.p(5); width: root.p(132); height: root.p(7)
                         color: "#082b3d"; border.color: "#176a83"; border.width: Math.max(1, root.p(1)); opacity: 0.9
@@ -419,7 +552,7 @@ WallpaperItem {
         Row {
             x: root.p(441); y: root.p(125); spacing: root.p(8)
             Repeater {
-                model: ["CONTRÔLE", "DIAGNOSTIC", "SIMULATION", "SÉCURITÉ", "RAPPORTS", "INTERFACES"]
+                model: [root.t("control"), root.t("diagnostic"), root.t("simulation"), root.t("security"), root.t("reports"), root.t("interfaces")]
                 delegate: Text {
                     required property string modelData
                     width: root.p(110); height: root.p(19)
@@ -430,11 +563,11 @@ WallpaperItem {
             }
         }
 
-        Text { x: root.p(426); y: root.p(163); width: root.p(100); height: root.p(15); text: "SIGNAL"; color: root.cyanSoft; font.family: root.hudFont; font.pixelSize: root.p(8); font.bold: true; renderType: Text.NativeRendering }
-        Text { x: root.p(426); y: root.p(227); width: root.p(100); height: root.p(15); text: "FRÉQUENCE"; color: root.cyanSoft; font.family: root.hudFont; font.pixelSize: root.p(8); font.bold: true; renderType: Text.NativeRendering }
-        Text { x: root.p(426); y: root.p(291); width: root.p(100); height: root.p(15); text: "PHASE"; color: root.cyanSoft; font.family: root.hudFont; font.pixelSize: root.p(8); font.bold: true; renderType: Text.NativeRendering }
-        Text { x: root.p(426); y: root.p(355); width: root.p(100); height: root.p(15); text: "COHÉRENCE"; color: root.cyanSoft; font.family: root.hudFont; font.pixelSize: root.p(8); font.bold: true; renderType: Text.NativeRendering }
-        Text { x: root.p(426); y: root.p(441); width: root.p(100); height: root.p(15); text: "ENTROPIE"; color: root.cyanSoft; font.family: root.hudFont; font.pixelSize: root.p(8); font.bold: true; renderType: Text.NativeRendering }
+        Text { x: root.p(426); y: root.p(163); width: root.p(100); height: root.p(15); text: root.t("signal"); color: root.cyanSoft; font.family: root.hudFont; font.pixelSize: root.p(8); font.bold: true; renderType: Text.NativeRendering }
+        Text { x: root.p(426); y: root.p(227); width: root.p(100); height: root.p(15); text: root.t("frequency"); color: root.cyanSoft; font.family: root.hudFont; font.pixelSize: root.p(8); font.bold: true; renderType: Text.NativeRendering }
+        Text { x: root.p(426); y: root.p(291); width: root.p(100); height: root.p(15); text: root.t("phase"); color: root.cyanSoft; font.family: root.hudFont; font.pixelSize: root.p(8); font.bold: true; renderType: Text.NativeRendering }
+        Text { x: root.p(426); y: root.p(355); width: root.p(100); height: root.p(15); text: root.t("coherence"); color: root.cyanSoft; font.family: root.hudFont; font.pixelSize: root.p(8); font.bold: true; renderType: Text.NativeRendering }
+        Text { x: root.p(426); y: root.p(441); width: root.p(100); height: root.p(15); text: root.t("entropy"); color: root.cyanSoft; font.family: root.hudFont; font.pixelSize: root.p(8); font.bold: true; renderType: Text.NativeRendering }
 
         Canvas { id: signalGraph; x: root.p(427); y: root.p(180); width: root.p(99); height: root.p(32); opacity: 0.95; onPaint: root.drawGraph(signalGraph, root.cpuHistory, "#42dcff") }
         Canvas { id: frequencyGraph; x: root.p(427); y: root.p(244); width: root.p(99); height: root.p(32); opacity: 0.92; onPaint: root.drawGraph(frequencyGraph, root.memoryHistory, "#49e7d1") }
@@ -458,19 +591,19 @@ WallpaperItem {
             renderType: Text.NativeRendering; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
         }
 
-        Text { x: root.p(998); y: root.p(161); width: root.p(160); height: root.p(16); text: "PARAMÈTRES"; color: root.cyanSoft; font.family: root.hudFont; font.pixelSize: root.p(8); font.bold: true; renderType: Text.NativeRendering }
-        Text { x: root.p(998); y: root.p(288); width: root.p(160); height: root.p(16); text: "PRÉDICTION"; color: root.cyanSoft; font.family: root.hudFont; font.pixelSize: root.p(8); font.bold: true; renderType: Text.NativeRendering }
-        Text { x: root.p(998); y: root.p(379); width: root.p(160); height: root.p(16); text: "COMPOSANTS"; color: root.cyanSoft; font.family: root.hudFont; font.pixelSize: root.p(8); font.bold: true; renderType: Text.NativeRendering }
+        Text { x: root.p(998); y: root.p(161); width: root.p(160); height: root.p(16); text: root.t("settings"); color: root.cyanSoft; font.family: root.hudFont; font.pixelSize: root.p(8); font.bold: true; renderType: Text.NativeRendering }
+        Text { x: root.p(998); y: root.p(288); width: root.p(160); height: root.p(16); text: root.t("prediction"); color: root.cyanSoft; font.family: root.hudFont; font.pixelSize: root.p(8); font.bold: true; renderType: Text.NativeRendering }
+        Text { x: root.p(998); y: root.p(379); width: root.p(160); height: root.p(16); text: root.t("components"); color: root.cyanSoft; font.family: root.hudFont; font.pixelSize: root.p(8); font.bold: true; renderType: Text.NativeRendering }
 
         Item {
             x: root.p(1000); y: root.p(181); width: root.p(158); height: root.p(90); clip: true
             Column {
                 anchors.fill: parent; spacing: root.p(3)
-                Text { width: parent.width; height: root.p(14); text: "MODE          EXPLORATION"; color: root.cyanSoft; font.family: root.hudFont; font.pixelSize: root.p(7); renderType: Text.NativeRendering }
-                Text { width: parent.width; height: root.p(14); text: "CIBLE         INCONNUE"; color: root.cyanSoft; font.family: root.hudFont; font.pixelSize: root.p(7); renderType: Text.NativeRendering }
-                Text { width: parent.width; height: root.p(14); text: "PROFONDEUR    -3200 m"; color: root.cyanSoft; font.family: root.hudFont; font.pixelSize: root.p(7); renderType: Text.NativeRendering }
-                Text { width: parent.width; height: root.p(14); text: "RÉSOLUTION    ULTRA"; color: root.cyanSoft; font.family: root.hudFont; font.pixelSize: root.p(7); renderType: Text.NativeRendering }
-                Text { width: parent.width; height: root.p(14); text: "FILTRE        ACTIF"; color: root.cyanSoft; font.family: root.hudFont; font.pixelSize: root.p(7); renderType: Text.NativeRendering }
+                Text { width: parent.width; height: root.p(14); text: root.t("modeExploration"); color: root.cyanSoft; font.family: root.hudFont; font.pixelSize: root.p(7); renderType: Text.NativeRendering }
+                Text { width: parent.width; height: root.p(14); text: root.t("targetUnknown"); color: root.cyanSoft; font.family: root.hudFont; font.pixelSize: root.p(7); renderType: Text.NativeRendering }
+                Text { width: parent.width; height: root.p(14); text: root.t("depth"); color: root.cyanSoft; font.family: root.hudFont; font.pixelSize: root.p(7); renderType: Text.NativeRendering }
+                Text { width: parent.width; height: root.p(14); text: root.t("resolutionUltra"); color: root.cyanSoft; font.family: root.hudFont; font.pixelSize: root.p(7); renderType: Text.NativeRendering }
+                Text { width: parent.width; height: root.p(14); text: root.t("filterActive"); color: root.cyanSoft; font.family: root.hudFont; font.pixelSize: root.p(7); renderType: Text.NativeRendering }
             }
         }
 
@@ -480,10 +613,10 @@ WallpaperItem {
             x: root.p(1000); y: root.p(405); width: root.p(165); height: root.p(79); clip: true
             Column {
                 anchors.fill: parent; spacing: root.p(3)
-                Text { width: parent.width; height: root.p(15); text: "CPU              " + (root.numeric(cpuUsage.value, 0) < 90 ? "OK" : "HAUT"); color: root.numeric(cpuUsage.value, 0) < 90 ? root.green : root.orange; font.family: root.hudFont; font.pixelSize: root.p(7); renderType: Text.NativeRendering }
-                Text { width: parent.width; height: root.p(15); text: "MÉMOIRE          " + (root.numeric(memoryUsage.value, 0) < 90 ? "OK" : "HAUT"); color: root.numeric(memoryUsage.value, 0) < 90 ? root.green : root.orange; font.family: root.hudFont; font.pixelSize: root.p(7); renderType: Text.NativeRendering }
-                Text { width: parent.width; height: root.p(15); text: "STOCKAGE         " + (root.numeric(diskUsage.value, 0) < 90 ? "OK" : "HAUT"); color: root.numeric(diskUsage.value, 0) < 90 ? root.green : root.orange; font.family: root.hudFont; font.pixelSize: root.p(7); renderType: Text.NativeRendering }
-                Text { width: parent.width; height: root.p(15); text: "CAPTEURS         OK"; color: root.green; font.family: root.hudFont; font.pixelSize: root.p(7); renderType: Text.NativeRendering }
+                Text { width: parent.width; height: root.p(15); text: "CPU              " + (root.numeric(cpuUsage.value, 0) < 90 ? "OK" : root.t("high")); color: root.numeric(cpuUsage.value, 0) < 90 ? root.green : root.orange; font.family: root.hudFont; font.pixelSize: root.p(7); renderType: Text.NativeRendering }
+                Text { width: parent.width; height: root.p(15); text: root.t("memory") + "          " + (root.numeric(memoryUsage.value, 0) < 90 ? "OK" : root.t("high")); color: root.numeric(memoryUsage.value, 0) < 90 ? root.green : root.orange; font.family: root.hudFont; font.pixelSize: root.p(7); renderType: Text.NativeRendering }
+                Text { width: parent.width; height: root.p(15); text: root.t("storage") + "         " + (root.numeric(diskUsage.value, 0) < 90 ? "OK" : root.t("high")); color: root.numeric(diskUsage.value, 0) < 90 ? root.green : root.orange; font.family: root.hudFont; font.pixelSize: root.p(7); renderType: Text.NativeRendering }
+                Text { width: parent.width; height: root.p(15); text: root.t("sensors") + "         OK"; color: root.green; font.family: root.hudFont; font.pixelSize: root.p(7); renderType: Text.NativeRendering }
             }
         }
 
@@ -492,7 +625,7 @@ WallpaperItem {
             y: root.p(470); 
             width: root.p(200); 
             height: root.p(16); 
-            text: "ANALYSE EN COURS"; 
+            text: root.t("analysisRunning");
             color: root.cyanSoft; 
             font.family: root.hudFont; 
             font.pixelSize: root.p(7); 
@@ -559,14 +692,14 @@ WallpaperItem {
             Text {
                 anchors.fill: parent
                 text:
-                    "> LIAISON KSystemStats ÉTABLIE\n" +
-                    "> SYNCHRONISATION DES CAPTEURS : OK\n" +
-                    "> HORLOGE SYSTÈME : " + Qt.formatDateTime(root.now, "hh:mm:ss") + "\n" +
+                    "> " + root.t("ksysguardConnected") + "\n" +
+                    "> " + root.t("sensorSync") + "\n" +
+                    "> " + root.t("systemClock") + " : " + Qt.formatDateTime(root.now, "hh:mm:ss") + "\n" +
                     "\n" +
-                    "// MÉTRIQUES TEMPS RÉEL\n" +
+                    "// " + root.t("realTimeMetrics") + "\n" +
                     "> CPU       " + root.percent(cpuUsage.value) + "\n" +
-                    "> MÉMOIRE   " + root.percent(memoryUsage.value) + "\n" +
-                    "> STOCKAGE  " + root.percent(diskUsage.value) + "\n" +
+                    "> " + root.t("memory") + "   " + root.percent(memoryUsage.value) + "\n" +
+                    "> " + root.t("storage") + "  " + root.percent(diskUsage.value) + "\n" +
                     "> TEMP CPU  " + root.compactSensorText(cpuTemperature, "-- °C", 15) + "\n" +
                     "> RX        " + root.compactSensorText(networkDown, "0 B/s", 18) + "\n" +
                     "> TX        " + root.compactSensorText(networkUp, "0 B/s", 18) + "\n" +
@@ -584,7 +717,7 @@ WallpaperItem {
 
         Text {
             x: root.p(62); y: root.p(763); width: root.p(116); height: root.p(34)
-            text: "DOWNLOAD\n" + root.compactSensorText(networkDown, "0 B/s", 16)
+            text: root.t("download") + "\n" + root.compactSensorText(networkDown, "0 B/s", 16)
             color: root.cyan; font.family: root.hudFont; font.pixelSize: root.p(8); font.bold: true
             renderType: Text.NativeRendering; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
             fontSizeMode: Text.Fit; minimumPixelSize: root.p(6)
@@ -592,7 +725,7 @@ WallpaperItem {
 
         Text {
             x: root.p(188); y: root.p(763); width: root.p(116); height: root.p(34)
-            text: "UPLOAD\n" + root.compactSensorText(networkUp, "0 B/s", 16)
+            text: root.t("upload") + "\n" + root.compactSensorText(networkUp, "0 B/s", 16)
             color: root.cyan; font.family: root.hudFont; font.pixelSize: root.p(8); font.bold: true
             renderType: Text.NativeRendering; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
             fontSizeMode: Text.Fit; minimumPixelSize: root.p(6)
@@ -606,11 +739,11 @@ WallpaperItem {
             x: root.p(1060); y: root.p(573); width: root.p(110); height: root.p(145); clip: true
             Column {
                 anchors.fill: parent; spacing: root.p(8)
-                Text { width: parent.width; height: root.p(15); text: "▣  TOUR ACTIVE"; color: root.cyan; font.family: root.hudFont; font.pixelSize: root.p(7); renderType: Text.NativeRendering }
-                Text { width: parent.width; height: root.p(15); text: "□  TOUR INACTIVE"; color: "#83aab3"; font.family: root.hudFont; font.pixelSize: root.p(7); renderType: Text.NativeRendering }
-                Text { width: parent.width; height: root.p(15); text: "▲  POINT D'INTÉRÊT"; color: "#d9e86f"; font.family: root.hudFont; font.pixelSize: root.p(7); renderType: Text.NativeRendering; fontSizeMode: Text.Fit; minimumPixelSize: root.p(6) }
-                Text { width: parent.width; height: root.p(15); text: "△  MENACE DÉTECTÉE"; color: root.red; font.family: root.hudFont; font.pixelSize: root.p(7); renderType: Text.NativeRendering; fontSizeMode: Text.Fit; minimumPixelSize: root.p(6) }
-                Text { width: parent.width; height: root.p(15); text: "▧  ZONE INTERDITE"; color: root.red; font.family: root.hudFont; font.pixelSize: root.p(7); renderType: Text.NativeRendering }
+                Text { width: parent.width; height: root.p(15); text: "▣  " + root.t("activeTower"); color: root.cyan; font.family: root.hudFont; font.pixelSize: root.p(7); renderType: Text.NativeRendering; fontSizeMode: Text.Fit; minimumPixelSize: root.p(6) }
+                Text { width: parent.width; height: root.p(15); text: "□  " + root.t("inactiveTower"); color: "#83aab3"; font.family: root.hudFont; font.pixelSize: root.p(7); renderType: Text.NativeRendering; fontSizeMode: Text.Fit; minimumPixelSize: root.p(6) }
+                Text { width: parent.width; height: root.p(15); text: "▲  " + root.t("pointOfInterest"); color: "#d9e86f"; font.family: root.hudFont; font.pixelSize: root.p(7); renderType: Text.NativeRendering; fontSizeMode: Text.Fit; minimumPixelSize: root.p(6) }
+                Text { width: parent.width; height: root.p(15); text: "△  " + root.t("threatDetected"); color: root.red; font.family: root.hudFont; font.pixelSize: root.p(7); renderType: Text.NativeRendering; fontSizeMode: Text.Fit; minimumPixelSize: root.p(6) }
+                Text { width: parent.width; height: root.p(15); text: "▧  " + root.t("restrictedArea"); color: root.red; font.family: root.hudFont; font.pixelSize: root.p(7); renderType: Text.NativeRendering; fontSizeMode: Text.Fit; minimumPixelSize: root.p(6) }
             }
         }
 
@@ -654,7 +787,7 @@ WallpaperItem {
             x: root.p(1540); y: root.p(421); width: root.p(70); height: root.p(130); clip: true
             Column {
                 anchors.fill: parent; spacing: root.p(5)
-                Text { width: parent.width; height: root.p(22); text: "SCAN\nACTIF"; color: root.cyan; font.family: root.hudFont; font.pixelSize: root.p(8); font.bold: true; renderType: Text.NativeRendering; horizontalAlignment: Text.AlignHCenter }
+                Text { width: parent.width; height: root.p(22); text: root.t("activeScan"); color: root.cyan; font.family: root.hudFont; font.pixelSize: root.p(8); font.bold: true; renderType: Text.NativeRendering; horizontalAlignment: Text.AlignHCenter }
                 Text { width: parent.width; height: root.p(24); text: "CPU\n" + root.percent(cpuUsage.value); color: root.cyanSoft; font.family: root.hudFont; font.pixelSize: root.p(8); renderType: Text.NativeRendering; horizontalAlignment: Text.AlignHCenter }
                 Text { width: parent.width; height: root.p(24); text: "RAM\n" + root.percent(memoryUsage.value); color: root.cyanSoft; font.family: root.hudFont; font.pixelSize: root.p(8); renderType: Text.NativeRendering; horizontalAlignment: Text.AlignHCenter }
                 Text { width: parent.width; height: root.p(24); text: "TEMP\n" + root.compactSensorText(cpuTemperature, "-- °C", 8); color: root.cyanSoft; font.family: root.hudFont; font.pixelSize: root.p(8); renderType: Text.NativeRendering; horizontalAlignment: Text.AlignHCenter; fontSizeMode: Text.Fit; minimumPixelSize: root.p(6) }
@@ -691,13 +824,13 @@ WallpaperItem {
             Text {
                 anchors.fill: parent
                 text:
-                    "> INITIALISATION DES CAPTEURS .......... OK\n" +
+                    "> " + root.t("sensorInit") + " .......... OK\n" +
                     "> CPU ............................. " + root.percent(cpuUsage.value) + "\n" +
-                    "> MÉMOIRE ......................... " + root.percent(memoryUsage.value) + "\n" +
-                    "> STOCKAGE ........................ " + root.percent(diskUsage.value) + "\n" +
-                    "> TEMPÉRATURE ............. " + root.compactSensorText(cpuTemperature, "-- °C", 12) + "\n" +
-                    "> RÉSEAU RX ............... " + root.compactSensorText(networkDown, "0 B/s", 12) + "\n" +
-                    "> RÉSEAU TX ............... " + root.compactSensorText(networkUp, "0 B/s", 12)
+                    "> " + root.t("memory") + " ......................... " + root.percent(memoryUsage.value) + "\n" +
+                    "> " + root.t("storage") + " ........................ " + root.percent(diskUsage.value) + "\n" +
+                    "> " + root.t("temperature") + " ............. " + root.compactSensorText(cpuTemperature, "-- °C", 12) + "\n" +
+                    "> " + root.t("network") + " RX ............... " + root.compactSensorText(networkDown, "0 B/s", 12) + "\n" +
+                    "> " + root.t("network") + " TX ............... " + root.compactSensorText(networkUp, "0 B/s", 12)
                 color: root.cyanSoft; font.family: root.hudFont; font.pixelSize: root.p(7); lineHeight: 1.18
                 renderType: Text.NativeRendering; wrapMode: Text.NoWrap
             }
@@ -707,8 +840,8 @@ WallpaperItem {
             x: root.p(1552); y: root.p(695); width: root.p(48); height: root.p(115); clip: true
             Column {
                 anchors.fill: parent; spacing: root.p(6)
-                Text { width: parent.width; height: root.p(18); text: "ÉTAT"; color: root.cyanDim; font.family: root.hudFont; font.pixelSize: root.p(7); renderType: Text.NativeRendering; horizontalAlignment: Text.AlignHCenter }
-                Text { width: parent.width; height: root.p(21); text: root.healthState() === "OPTIMALE" ? "OK" : "WARN"; color: root.healthColor(); font.family: root.hudFont; font.pixelSize: root.p(10); font.bold: true; renderType: Text.NativeRendering; horizontalAlignment: Text.AlignHCenter }
+                Text { width: parent.width; height: root.p(18); text: root.t("state"); color: root.cyanDim; font.family: root.hudFont; font.pixelSize: root.p(7); renderType: Text.NativeRendering; horizontalAlignment: Text.AlignHCenter; fontSizeMode: Text.Fit; minimumPixelSize: root.p(6) }
+                Text { width: parent.width; height: root.p(21); text: root.healthLevel() === "optimal" ? "OK" : root.t("warningShort"); color: root.healthColor(); font.family: root.hudFont; font.pixelSize: root.p(10); font.bold: true; renderType: Text.NativeRendering; horizontalAlignment: Text.AlignHCenter }
                 Text { width: parent.width; height: root.p(34); text: Qt.formatDateTime(root.now, "hh:mm\nss"); color: root.cyan; font.family: root.hudFont; font.pixelSize: root.p(8); renderType: Text.NativeRendering; horizontalAlignment: Text.AlignHCenter }
             }
         }

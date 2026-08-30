@@ -91,26 +91,4 @@ if [[ ! -d "$video_plugin" ]]; then
     fi
 fi
 
-sddm_theme='/usr/share/sddm/themes/sddm-astronaut-theme'
-if [[ ! -d "$sddm_theme/.git" ]]; then
-    rm -rf -- "$sddm_theme"
-    git clone --branch master --depth 1 \
-        https://github.com/Keyitdev/sddm-astronaut-theme.git "$sddm_theme" || \
-        warn 'le thème SDDM Astronaut n’a pas pu être téléchargé'
-fi
-if [[ -d "$sddm_theme" ]]; then
-    if [[ -d "$sddm_theme/Fonts" ]]; then
-        install -d -m 0755 /usr/share/fonts
-        cp -a "$sddm_theme/Fonts/." /usr/share/fonts/
-        command -v fc-cache >/dev/null 2>&1 && fc-cache -f || true
-    fi
-    sed -i 's|^ConfigFile=.*|ConfigFile=Themes/astronaut.conf|' \
-        "$sddm_theme/metadata.desktop" 2>/dev/null || true
-    install -d -m 0755 /etc/sddm.conf.d
-    printf '%s\n' '[Theme]' 'Current=sddm-astronaut-theme' \
-        > /etc/sddm.conf.d/xanaos-theme.conf
-    printf '%s\n' '[General]' 'InputMethod=qtvirtualkeyboard' \
-        > /etc/sddm.conf.d/xanaos-virtual-keyboard.conf
-fi
-
 ((failures == 0))

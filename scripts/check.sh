@@ -4,10 +4,12 @@ set -Eeuo pipefail
 project_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 assets_dir="$project_root/assets"
 required=(
-    Makefile README.md config/packages.extra
+    Makefile README.md LICENSE.md THIRD_PARTY_CREDITS.md config/packages.extra config/firefox-extensions.conf
     scripts/prepare.sh scripts/build.sh scripts/check.sh scripts/clean.sh scripts/brand-boot.sh scripts/customize-airootfs.sh
-    scripts/publish-release.sh scripts/publish-v1.0.sh
+    scripts/publish-release.sh
     overlays/airootfs/etc/hostname overlays/airootfs/etc/xanaos-release
+    overlays/airootfs/etc/sddm.conf.d/xanaos-theme.conf
+    overlays/airootfs/etc/sddm.conf.d/xanaos-virtual-keyboard.conf
     overlays/airootfs/usr/local/bin/xanaos-firstboot
     overlays/airootfs/usr/local/bin/xanaos-user-setup
     overlays/airootfs/usr/local/bin/xanaos-target-setup
@@ -25,6 +27,14 @@ required=(
     assets/plasma/plasma-org.kde.plasma.desktop-appletsrc
     assets/fastfetch/XANA_ASCII.txt
     assets/shell/add.bashrc
+    assets/media/PROVENANCE.md
+    assets/sddm/KDE-Story-Blue-SDDM-6/Main.qml
+    assets/sddm/KDE-Story-Blue-SDDM-6/background.jpeg
+    assets/sddm/KDE-Story-Blue-SDDM-6/metadata.desktop
+    assets/sddm/KDE-Story-Blue-SDDM-6/theme.conf
+    assets/sddm/KDE-Story-Blue-SDDM-6/SOURCE.md
+    assets/sddm/KDE-Story-Blue-SDDM-6/LICENSE.GPL-3.0
+    assets/sddm/KDE-Story-Blue-SDDM-6/LICENSE.LGPL-2.0
     assets/compat/calamares-boost-1.91/README.md
     assets/compat/calamares-boost-1.91/LICENSE
     assets/compat/calamares-boost-1.91/libboost_python314.so.1.91.0
@@ -45,6 +55,32 @@ required=(
 )
 for file in "${required[@]}"; do
     [[ -f "$project_root/$file" ]] || { printf 'Fichier manquant : %s\n' "$file" >&2; exit 1; }
+done
+
+sddm_source="$assets_dir/sddm/KDE-Story-Blue-SDDM-6"
+grep -Fqx 'Theme-Id=KDE-Story-Blue-SDDM-6' "$sddm_source/metadata.desktop" || {
+    printf '%s\n' 'Identifiant du thème SDDM KDE-Story-Blue invalide.' >&2
+    exit 1
+}
+grep -Fqx 'QtVersion=6' "$sddm_source/metadata.desktop" || {
+    printf '%s\n' 'Le thème SDDM importé ne cible pas Qt 6.' >&2
+    exit 1
+}
+grep -Fqx 'Current=KDE-Story-Blue-SDDM-6' \
+    "$project_root/overlays/airootfs/etc/sddm.conf.d/xanaos-theme.conf" || {
+    printf '%s\n' 'Sélection du thème SDDM KDE-Story-Blue absente.' >&2
+    exit 1
+}
+if rg -q --glob '!check.sh' 'sddm-astronaut-theme|Keyitdev' \
+    "$project_root/scripts" "$project_root/overlays"; then
+    printf '%s\n' 'Une ancienne référence au thème SDDM Astronaut subsiste.' >&2
+    exit 1
+fi
+for package in kirigami plasma5support plasma-workspace qt6-5compat qt6-svg qt6-virtualkeyboard; do
+    grep -Fqx "$package" "$project_root/config/packages.extra" || {
+        printf 'Dépendance du thème SDDM absente : %s\n' "$package" >&2
+        exit 1
+    }
 done
 
 check_plymouth_frames() {
@@ -109,6 +145,15 @@ image_count="$(find "$assets_dir/media/images" -maxdepth 1 -type f | wc -l)"
 video_count="$(find "$assets_dir/media/live-wallpapers" -maxdepth 1 -type f | wc -l)"
 ((image_count > 0)) || { printf '%s\n' 'Aucune image dans assets/media/images.' >&2; exit 1; }
 ((video_count > 0)) || { printf '%s\n' 'Aucune vidéo dans assets/media/live-wallpapers.' >&2; exit 1; }
+while IFS= read -r media_file; do
+    media_name="$(basename -- "$media_file")"
+    grep -Fqx "$media_name" "$assets_dir/media/PROVENANCE.md" || {
+        printf 'Média absent de l’inventaire de provenance : %s\n' \
+            "$media_file" >&2
+        exit 1
+    }
+done < <(find "$assets_dir/media/images" "$assets_dir/media/live-wallpapers" \
+    -maxdepth 1 -type f | sort)
 
 for archive_file in \
     code-lyoko-luks-v6/code-lyoko-luks/code-lyoko-luks.plymouth \
@@ -145,6 +190,55 @@ while IFS= read -r package || [[ -n "$package" ]]; do
         exit 1
     fi
 done < "$project_root/config/packages.extra"
+
+grep -Fqx firefox "$project_root/config/packages.extra" || {
+    printf '%s\n' 'Firefox est absent de config/packages.extra.' >&2
+    exit 1
+}
+
+firefox_extension_count=0
+while IFS='|' read -r extension_id amo_slug installation_mode default_area extra \
+    || [[ -n "${extension_id:-}" ]]; do
+    extension_id="${extension_id%$'\r'}"
+    [[ -z "$extension_id" || "$extension_id" == \#* ]] && continue
+    if [[ -n "${extra:-}" ||
+          ! "$extension_id" =~ ^[A-Za-z0-9@._+-]+$ ||
+          ! "$amo_slug" =~ ^[A-Za-z0-9._-]+$ ||
+          ! "$installation_mode" =~ ^(normal_installed|force_installed)$ ||
+          ! "$default_area" =~ ^(navbar|menupanel)$ ]]; then
+        printf 'Extension Firefox invalide : %s|%s|%s|%s\n' \
+            "$extension_id" "$amo_slug" "$installation_mode" \
+            "$default_area" >&2
+        exit 1
+    fi
+    ((firefox_extension_count += 1))
+done < "$project_root/config/firefox-extensions.conf"
+((firefox_extension_count > 0)) || {
+    printf '%s\n' 'Aucune extension Firefox n’est configurée.' >&2
+    exit 1
+}
+grep -Fqx 'uBlock0@raymondhill.net|ublock-origin|normal_installed|navbar' \
+    "$project_root/config/firefox-extensions.conf" || {
+    printf '%s\n' 'Configuration uBlock Origin absente ou invalide.' >&2
+    exit 1
+}
+grep -Fq 'usr/lib/firefox/distribution/policies.json' \
+    "$project_root/scripts/prepare.sh" || {
+    printf '%s\n' 'Génération des politiques Firefox absente.' >&2
+    exit 1
+}
+for firefox_home_setting in \
+    '"Stories": false' \
+    '"SponsoredStories": false' \
+    '"Pocket": false' \
+    '"SponsoredPocket": false' \
+    '"SponsoredTopSites": false'; do
+    grep -Fq "$firefox_home_setting" "$project_root/scripts/prepare.sh" || {
+        printf 'Réglage Firefox Home manquant : %s\n' \
+            "$firefox_home_setting" >&2
+        exit 1
+    }
+done
 
 # Les dépendances virtuelles doivent avoir un fournisseur explicite. Sinon
 # pacman sélectionne le premier choix pendant mkarchiso ; pour le pilote Vulkan
@@ -204,6 +298,17 @@ grep -Fq '"Id": "org.xanaos.supercomputer"' \
     printf '%s\n' 'Identifiant du paquet de fond dynamique invalide.' >&2
     exit 1
 }
+wallpaper_qml="$project_root/wallpaper/org.xanaos.supercomputer/contents/ui/main.qml"
+for translation_marker in \
+    'Qt.locale().name' \
+    '"fr": {' \
+    '"en": {'; do
+    grep -Fq "$translation_marker" "$wallpaper_qml" || {
+        printf 'Traduction du fond dynamique incomplète : %s\n' \
+            "$translation_marker" >&2
+        exit 1
+    }
+done
 [[ "$(grep -Fxc 'wallpaperplugin=org.xanaos.supercomputer' \
     "$project_root/assets/plasma/plasma-org.kde.plasma.desktop-appletsrc")" -eq 4 ]] || {
     printf '%s\n' 'Le fond dynamique n’est pas sélectionné sur tous les bureaux Plasma.' >&2
@@ -225,12 +330,12 @@ grep -Fq 'config_file.write(f"/+XanaOS' \
     printf '%s\n' 'Correctif Limine XanaOS absent.' >&2
     exit 1
 }
-grep -Fq 'default_entry: XanaOS#1/linux-cachyos' \
+grep -Fq 'default_entry: XanaOS/linux-cachyos' \
     "$project_root/overlays/airootfs/usr/local/lib/xanaos/configure-calamares" || {
     printf '%s\n' 'Sélection Limine du noyau standard absente de Calamares.' >&2
     exit 1
 }
-grep -Fq 'default_entry: XanaOS#1/linux-cachyos' \
+grep -Fq 'default_entry: XanaOS/linux-cachyos' \
     "$project_root/overlays/airootfs/usr/local/bin/xanaos-target-setup" || {
     printf '%s\n' 'Sélection Limine du noyau standard absente de la post-installation.' >&2
     exit 1
@@ -241,6 +346,16 @@ if grep -Fq 'default_entry: XanaOS/linux-cachyos-lts' \
     printf '%s\n' 'Une sélection Limine LTS résiduelle est encore configurée.' >&2
     exit 1
 fi
+grep -Fq 'TARGET_OS_NAME="XanaOS"' \
+    "$project_root/overlays/airootfs/usr/local/lib/xanaos/configure-calamares" || {
+    printf '%s\n' 'TARGET_OS_NAME XanaOS absent de la génération Limine.' >&2
+    exit 1
+}
+grep -Fq 'remove_empty_xanaos_limine_entries' \
+    "$project_root/overlays/airootfs/usr/local/bin/xanaos-target-setup" || {
+    printf '%s\n' 'Nettoyage des entrées Limine XanaOS vides absent.' >&2
+    exit 1
+}
 grep -Fq '\1 "xanaos"' \
     "$project_root/overlays/airootfs/usr/local/lib/xanaos/configure-calamares" || {
     printf '%s\n' 'Nom d’hôte XanaOS par défaut absent de Calamares.' >&2

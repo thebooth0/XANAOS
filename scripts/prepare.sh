@@ -7,6 +7,7 @@ profile_root="$upstream_dir/archiso/airootfs"
 source_url='https://github.com/CachyOS/CachyOS-Live-ISO.git'
 overlay_dir="$project_root/overlays/airootfs"
 extra_packages="$project_root/config/packages.extra"
+firefox_extensions="$project_root/config/firefox-extensions.conf"
 assets_dir="$project_root/assets"
 images_dir="$assets_dir/media/images"
 videos_dir="$assets_dir/media/live-wallpapers"
@@ -20,11 +21,15 @@ wallpaper="$wallpaper_package/contents/images/background.png"
 xana_logo="$assets_dir/logo_xana.png"
 plasma_assets="$assets_dir/plasma"
 calamares_boost_compat="$assets_dir/compat/calamares-boost-1.91"
+sddm_theme_source="$assets_dir/sddm/KDE-Story-Blue-SDDM-6"
 
-if ! command -v git >/dev/null; then
-    printf '%s\n' 'Erreur : git est requis pour récupérer CachyOS.' >&2
-    exit 1
-fi
+for required_command in git curl unzip; do
+    command -v "$required_command" >/dev/null || {
+        printf 'Erreur : %s est requis pour préparer XanaOS.\n' \
+            "$required_command" >&2
+        exit 1
+    }
+done
 
 if [[ ! -d "$upstream_dir/.git" ]]; then
     git clone --depth=1 "$source_url" "$upstream_dir"
@@ -40,6 +45,17 @@ fi
 }
 
 for required_source in \
+    "$firefox_extensions" \
+    "$project_root/LICENSE.md" \
+    "$project_root/THIRD_PARTY_CREDITS.md" \
+    "$assets_dir/media/PROVENANCE.md" \
+    "$sddm_theme_source/Main.qml" \
+    "$sddm_theme_source/background.jpeg" \
+    "$sddm_theme_source/metadata.desktop" \
+    "$sddm_theme_source/theme.conf" \
+    "$sddm_theme_source/SOURCE.md" \
+    "$sddm_theme_source/LICENSE.GPL-3.0" \
+    "$sddm_theme_source/LICENSE.LGPL-2.0" \
     "$images_dir" \
     "$videos_dir" \
     "$wallpaper_package/metadata.json" \
@@ -78,6 +94,103 @@ sed -i '/^trap .*trap_exit EXIT.*An unknown error has occurred.* EXIT$/d' \
 # conservée dans /root puis appliquée *après* l'installation des paquets.
 install -d -m 0755 "$profile_root/root/xanaos-overlay"
 cp -a "$overlay_dir/." "$profile_root/root/xanaos-overlay/"
+
+# Firefox lit les politiques d'entreprise avant de créer le profil de
+# l'utilisateur. Embarquer les XPI signés par Mozilla permet donc d'installer
+# les extensions dans le Live et dans le système final, même sans réseau au
+# premier lancement. La liste reste centralisée dans config/.
+firefox_root="$profile_root/root/xanaos-overlay"
+firefox_xpi_dir="$firefox_root/usr/share/xanaos/firefox/extensions"
+firefox_policy="$firefox_root/usr/lib/firefox/distribution/policies.json"
+install -d -m 0755 "$firefox_xpi_dir" "$(dirname -- "$firefox_policy")"
+firefox_policy_tmp="${firefox_policy}.tmp"
+extension_count=0
+{
+    printf '%s\n' '{'
+    printf '%s\n' '  "policies": {'
+    printf '%s\n' '    "ExtensionSettings": {'
+
+    while IFS='|' read -r extension_id amo_slug installation_mode default_area extra \
+        || [[ -n "${extension_id:-}" ]]; do
+        extension_id="${extension_id%$'\r'}"
+        [[ -z "$extension_id" || "$extension_id" == \#* ]] && continue
+
+        if [[ -n "${extra:-}" ||
+              ! "$extension_id" =~ ^[A-Za-z0-9@._+-]+$ ||
+              ! "$amo_slug" =~ ^[A-Za-z0-9._-]+$ ||
+              ! "$installation_mode" =~ ^(normal_installed|force_installed)$ ||
+              ! "$default_area" =~ ^(navbar|menupanel)$ ]]; then
+            printf 'Configuration Firefox invalide : %s|%s|%s|%s\n' \
+                "$extension_id" "$amo_slug" "$installation_mode" \
+                "$default_area" >&2
+            exit 1
+        fi
+
+        xpi_file="$firefox_xpi_dir/$amo_slug.xpi"
+        xpi_tmp="${xpi_file}.tmp"
+        printf 'Téléchargement de l’extension Firefox %s…\n' "$amo_slug" >&2
+        curl --fail --location --silent --show-error \
+            --retry 3 --retry-all-errors --connect-timeout 30 \
+            --output "$xpi_tmp" \
+            "https://addons.mozilla.org/firefox/downloads/latest/$amo_slug/latest.xpi"
+        unzip -tq "$xpi_tmp" >/dev/null || {
+            printf 'Archive XPI Firefox invalide : %s\n' "$amo_slug" >&2
+            exit 1
+        }
+        mv -- "$xpi_tmp" "$xpi_file"
+        chmod 0644 "$xpi_file"
+
+        ((extension_count == 0)) || printf '%s\n' ','
+        printf '      "%s": {\n' "$extension_id"
+        printf '        "installation_mode": "%s",\n' "$installation_mode"
+        printf '        "install_url": "file:///usr/share/xanaos/firefox/extensions/%s.xpi",\n' \
+            "$amo_slug"
+        printf '        "default_area": "%s"\n' "$default_area"
+        printf '      }'
+        ((extension_count += 1))
+    done < "$firefox_extensions"
+
+    printf '\n%s\n' '    },'
+    # Conserver les raccourcis personnels, mais masquer les recommandations
+    # éditoriales et tout contenu sponsorisé de Firefox Home/Nouvel onglet.
+    # Pocket/SponsoredPocket assurent la compatibilité avec Firefox < 141 ;
+    # Stories/SponsoredStories sont leurs remplaçants actuels.
+    printf '%s\n' '    "FirefoxHome": {'
+    printf '%s\n' '      "Stories": false,'
+    printf '%s\n' '      "SponsoredStories": false,'
+    printf '%s\n' '      "Pocket": false,'
+    printf '%s\n' '      "SponsoredPocket": false,'
+    printf '%s\n' '      "SponsoredTopSites": false,'
+    printf '%s\n' '      "Locked": false'
+    printf '%s\n' '    }'
+    printf '%s\n' '  }'
+    printf '%s\n' '}'
+} > "$firefox_policy_tmp"
+
+((extension_count > 0)) || {
+    printf '%s\n' 'Erreur : aucune extension Firefox n’est configurée.' >&2
+    exit 1
+}
+mv -- "$firefox_policy_tmp" "$firefox_policy"
+chmod 0644 "$firefox_policy"
+
+# Importer exclusivement la variante SDDM Qt 6 de KDE-Story-Blue. Les autres
+# composants du dépôt amont ne font pas partie de XanaOS.
+sddm_theme_target="$profile_root/root/xanaos-overlay/usr/share/sddm/themes/KDE-Story-Blue-SDDM-6"
+install -d -m 0755 "$(dirname -- "$sddm_theme_target")"
+cp -a "$sddm_theme_source" "$sddm_theme_target"
+find "$sddm_theme_target" -type d -exec chmod 0755 {} +
+find "$sddm_theme_target" -type f -exec chmod 0644 {} +
+
+# Les informations légales doivent rester consultables dans le Live comme
+# dans le système installé par Calamares.
+install -Dm644 "$project_root/LICENSE.md" \
+    "$profile_root/root/xanaos-overlay/usr/share/doc/xanaos/LICENSE.md"
+install -Dm644 "$project_root/THIRD_PARTY_CREDITS.md" \
+    "$profile_root/root/xanaos-overlay/usr/share/doc/xanaos/THIRD_PARTY_CREDITS.md"
+install -Dm644 "$assets_dir/media/PROVENANCE.md" \
+    "$profile_root/root/xanaos-overlay/usr/share/doc/xanaos/MEDIA_PROVENANCE.md"
+
 # Compatibilité privée du programme d'installation Live. Ne pas placer ces
 # bibliothèques dans /usr/lib : seul Calamares doit charger Boost 1.91.
 install -d -m 0755 \

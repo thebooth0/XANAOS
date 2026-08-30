@@ -1,6 +1,7 @@
 # Paquets XanaOS installés dans le média Live ET dans le système cible par
 # Calamares. Garder uniquement des noms présents dans les dépôts CachyOS/Arch.
 fastfetch
+firefox
 btop
 htop
 keepassxc
@@ -73,6 +74,9 @@ unzip
 xdg-user-dirs
 plymouth
 sddm
+kirigami
+plasma5support
+qt6-5compat
 qt6-svg
 qt6-virtualkeyboard
 qt6-multimedia-ffmpeg

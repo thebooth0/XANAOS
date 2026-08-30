@@ -47,17 +47,63 @@ set_config_value() {
     fi
 }
 
+remove_empty_xanaos_limine_entries() {
+    local limine_config="$1"
+    local filtered_config
+    filtered_config="$(mktemp)"
+
+    # Supprimer uniquement un bloc XanaOS de premier niveau qui ne possède ni
+    # protocole ni sous-entrée. Le groupe contenant les noyaux est conservé.
+    awk '
+        function flush_block(i) {
+            if (block_count == 0) return
+            if (!(is_xanaos && !has_boot_target)) {
+                for (i = 1; i <= block_count; i++) print block[i]
+            }
+            delete block
+            block_count = 0
+        }
+        /^\/[^\/]/ {
+            flush_block()
+            in_entry = 1
+            is_xanaos = ($0 == "/XanaOS" || $0 == "/+XanaOS")
+            has_boot_target = 0
+            block[++block_count] = $0
+            next
+        }
+        {
+            if (!in_entry) {
+                print
+                next
+            }
+            if ($0 ~ /^\/\// || $0 ~ /^[[:space:]]*protocol:/) {
+                has_boot_target = 1
+            }
+            block[++block_count] = $0
+        }
+        END { flush_block() }
+    ' "$limine_config" > "$filtered_config"
+
+    if ! cmp -s "$limine_config" "$filtered_config"; then
+        printf '==> Suppression d’une entrée Limine XanaOS vide dans %s\n' \
+            "$limine_config"
+        cat "$filtered_config" > "$limine_config"
+    fi
+    rm -f -- "$filtered_config"
+}
+
 configure_limine_files() {
     local boot_root limine_config
     for boot_root in /boot /efi /boot/efi; do
         [[ -d "$boot_root" ]] || continue
         while IFS= read -r -d '' limine_config; do
+            sed -i 's|/+CachyOS|/+XanaOS|g' "$limine_config"
+            remove_empty_xanaos_limine_entries "$limine_config"
             sed -i \
-                -e 's|/+CachyOS|/+XanaOS|g' \
-                -e 's|^[[:space:]]*default_entry:.*|default_entry: XanaOS#1/linux-cachyos|' \
+                's|^[[:space:]]*default_entry:.*|default_entry: XanaOS/linux-cachyos|' \
                 "$limine_config"
             if ! grep -q '^[[:space:]]*default_entry:' "$limine_config"; then
-                sed -i '1i default_entry: XanaOS#1/linux-cachyos' "$limine_config"
+                sed -i '1i default_entry: XanaOS/linux-cachyos' "$limine_config"
             fi
         done < <(find "$boot_root" -xdev -type f -name limine.conf -print0 2>/dev/null)
     done
@@ -164,8 +210,8 @@ if command -v limine-update >/dev/null 2>&1; then
     printf '%s\n' '==> Régénération de la configuration Limine'
     limine-update
 fi
-# limine-update peut réécrire l'en-tête global : garantir le choix du noyau
-# standard dans le second groupe XanaOS au prochain démarrage.
+# limine-update peut réécrire les entrées : retirer un éventuel doublon vide et
+# garantir le choix du noyau standard au prochain démarrage.
 configure_limine_files
 
 rm -f -- "$archive"
