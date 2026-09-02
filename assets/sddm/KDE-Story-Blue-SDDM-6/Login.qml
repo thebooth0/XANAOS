@@ -7,7 +7,6 @@ import QtQuick.Controls 2.15 as QQC2
 import org.kde.plasma.components 3.0 as PlasmaComponents3
 import org.kde.plasma.extras 2.0 as PlasmaExtras
 import org.kde.kirigami 2.20 as Kirigami
-import org.kde.plasma.plasma5support 2.0 as PlasmaCore
 
 SessionManagementScreen {
     id: root
@@ -91,86 +90,91 @@ SessionManagementScreen {
         rightPadding: leftPadding
     }
 
-    Input {
-        id: passwordBox
+    RowLayout {
         Layout.fillWidth: true
-        font.pointSize: fontSize + 1
-        Layout.preferredHeight: 30
-        opacity: passwordFieldOutlined ? 1.0 : 0.75
-        font.family: config.Font || "Noto Sans"
-        placeholderText: config.PasswordFieldPlaceholderText == "Password" ? i18nd("plasma_lookandfeel_org.kde.lookandfeel", "Password") : config.PasswordFieldPlaceholderText
-        focus: !showUsernamePrompt || lastUserName
-        echoMode: TextInput.Password
-        onAccepted: startLogin()
-        placeholderTextColor: passwordFieldOutlined ? "white" : "white"
-        passwordCharacter: config.PasswordFieldCharacter == "" ? "●" : config.PasswordFieldCharacter
-        color: "white"
-        //horizontalAlignment: TextInput.AlignHCenter
-        leftPadding: fontSize
-        rightPadding: leftPadding
+        spacing: 8
 
-        Keys.onEscapePressed: {
-            mainStack.currentItem.forceActiveFocus();
+        Input {
+            id: passwordBox
+            Layout.fillWidth: true
+            Layout.preferredHeight: 30
+            font.pointSize: fontSize + 1
+            opacity: passwordFieldOutlined ? 1.0 : 0.75
+            font.family: config.Font || config.font || "Noto Sans"
+            placeholderText: !config.PasswordFieldPlaceholderText || config.PasswordFieldPlaceholderText == "Password"
+                ? i18nd("plasma_lookandfeel_org.kde.lookandfeel", "Password")
+                : config.PasswordFieldPlaceholderText
+            focus: !showUsernamePrompt || lastUserName
+            echoMode: TextInput.Password
+            onAccepted: startLogin()
+            placeholderTextColor: "white"
+            passwordCharacter: config.PasswordFieldCharacter || "●"
+            color: "white"
+            leftPadding: fontSize
+            rightPadding: leftPadding
+
+            Keys.onEscapePressed: {
+                mainStack.currentItem.forceActiveFocus();
+            }
+
+            Keys.onPressed: {
+                if (event.key == Qt.Key_Left && !text) {
+                    userList.decrementCurrentIndex();
+                    event.accepted = true
+                }
+                if (event.key == Qt.Key_Right && !text) {
+                    userList.incrementCurrentIndex();
+                    event.accepted = true
+                }
+            }
+
+            Keys.onReleased: {
+                if (loginButton.opacity == 0 && length > 0) {
+                    showLoginButton.start()
+                }
+                if (loginButton.opacity > 0 && length == 0) {
+                    hideLoginButton.start()
+                }
+            }
+
+            Connections {
+                target: sddm
+                function onLoginFailed() {
+                    passwordBox.selectAll()
+                    passwordBox.forceActiveFocus()
+                }
+            }
         }
 
-        Keys.onPressed: {
-            if (event.key == Qt.Key_Left && !text) {
-                userList.decrementCurrentIndex();
-                event.accepted = true
+        Image {
+            id: loginButton
+            Layout.preferredWidth: passwordBox.height
+            Layout.preferredHeight: passwordBox.height
+            Layout.alignment: Qt.AlignVCenter
+            source: "assets/login.svg"
+            smooth: true
+            sourceSize: Qt.size(width, height)
+            opacity: 0
+            enabled: opacity > 0
+            MouseArea {
+                anchors.fill: parent
+                enabled: loginButton.enabled
+                onClicked: startLogin();
             }
-            if (event.key == Qt.Key_Right && !text) {
-                userList.incrementCurrentIndex();
-                event.accepted = true
+            PropertyAnimation {
+                id: showLoginButton
+                target: loginButton
+                properties: "opacity"
+                to: 0.75
+                duration: 100
             }
-        }
-
-        Keys.onReleased: {
-            if (loginButton.opacity == 0 && length > 0) {
-                showLoginButton.start()
+            PropertyAnimation {
+                id: hideLoginButton
+                target: loginButton
+                properties: "opacity"
+                to: 0
+                duration: 80
             }
-            if (loginButton.opacity > 0 && length == 0) {
-                hideLoginButton.start()
-            }
-        }
-
-        Connections {
-            target: sddm
-            onLoginFailed: {
-                passwordBox.selectAll()
-                passwordBox.forceActiveFocus()
-            }
-        }
-    }
-
-    Image {
-        id: loginButton
-        source: "assets/login.svg"
-        smooth: true
-        sourceSize: Qt.size(passwordBox.height, passwordBox.height)
-        anchors {
-            left: passwordBox.right
-            verticalCenter: passwordBox.verticalCenter
-        }
-        anchors.leftMargin: 8
-        visible: opacity > 0
-        opacity: 0
-        MouseArea {
-            anchors.fill: parent
-            onClicked: startLogin();
-        }
-        PropertyAnimation {
-            id: showLoginButton
-            target: loginButton
-            properties: "opacity"
-            to: 0.75
-            duration: 100
-        }
-        PropertyAnimation {
-            id: hideLoginButton
-            target: loginButton
-            properties: "opacity"
-            to: 0
-            duration: 80
         }
     }
 }

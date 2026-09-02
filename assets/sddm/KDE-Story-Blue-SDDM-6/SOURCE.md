@@ -14,5 +14,11 @@ Le thème déclare GPL-3.0-or-later dans `metadata.desktop`. Certains fichiers
 QML provenant de KDE portent individuellement l'identifiant
 `LGPL-2.0-or-later`. Les deux textes de licence sont conservés dans ce dossier.
 
-Modifications XanaOS : aucune modification du contenu du thème ; uniquement
-son empaquetage dans l'ISO et sa sélection dans la configuration SDDM.
+Modifications XanaOS : empaquetage dans l'ISO, sélection dans la configuration
+SDDM et adaptation des boutons d'alimentation à l'API Plasma 6 actuelle. Les
+anciennes propriétés `ActionButton.iconSource` et `ActionButton.fontSize` ont
+été remplacées par `icon.name` et par la taille native du composant. Les accès
+aux modèles clavier et les valeurs facultatives de `theme.conf` ont également
+reçu des valeurs de secours pour SDDM 0.21 et Plasma 6. Le moteur de verrouillage
+clavier Plasma 5 a été remplacé par `KeyboardIndicator.KeyState`, comme dans le
+thème Breeze actuel.

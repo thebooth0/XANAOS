@@ -76,7 +76,19 @@ if rg -q --glob '!check.sh' 'sddm-astronaut-theme|Keyitdev' \
     printf '%s\n' 'Une ancienne référence au thème SDDM Astronaut subsiste.' >&2
     exit 1
 fi
-for package in kirigami plasma5support plasma-workspace qt6-5compat qt6-svg qt6-virtualkeyboard; do
+if rg -q 'iconSource:|fontSize:\s*parseInt\(config\.fontSize\)\s*\+\s*1|\.showPassword\s*=' \
+    "$sddm_source/Main.qml"; then
+    printf '%s\n' \
+        'Le thème SDDM utilise encore une propriété QML incompatible.' >&2
+    exit 1
+fi
+for icon_name in system-suspend system-reboot system-shutdown system-user-prompt system-user-list; do
+    rg -q "icon\\.name:\\s*\"$icon_name\"" "$sddm_source/Main.qml" || {
+        printf 'Icône ActionButton SDDM absente : %s\n' "$icon_name" >&2
+        exit 1
+    }
+done
+for package in kirigami plasma-workspace qt6-5compat qt6-svg qt6-virtualkeyboard; do
     grep -Fqx "$package" "$project_root/config/packages.extra" || {
         printf 'Dépendance du thème SDDM absente : %s\n' "$package" >&2
         exit 1

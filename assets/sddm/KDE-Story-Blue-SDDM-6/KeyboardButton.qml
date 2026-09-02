@@ -13,10 +13,16 @@ import org.kde.kirigami 2.20 as Kirigami
 PlasmaComponents.ToolButton {
     id: root
 
-    property int currentIndex: keyboard.currentLayout
-    onCurrentIndexChanged: keyboard.currentLayout = currentIndex
+    property int currentIndex: keyboard.layouts.length > 0 ? keyboard.currentLayout : -1
+    onCurrentIndexChanged: {
+        if (currentIndex >= 0 && currentIndex < keyboard.layouts.length) {
+            keyboard.currentLayout = currentIndex
+        }
+    }
 
-    text: i18nd("plasma_lookandfeel_org.kde.lookandfeel", "Keyboard Layout: %1", keyboard.layouts[currentIndex].longName)
+    text: currentIndex >= 0 && currentIndex < keyboard.layouts.length
+        ? i18nd("plasma_lookandfeel_org.kde.lookandfeel", "Keyboard Layout: %1", keyboard.layouts[currentIndex].longName)
+        : ""
     visible: keyboard.layouts.length > 1
 
     checkable: true
