@@ -4,19 +4,6 @@ Ce document recense les principaux logiciels, thèmes, extensions et ressources
 utilisés ou téléchargés par XanaOS. Chaque élément reste soumis à la licence de
 son auteur. La licence XanaOS ne remplace aucune licence tierce.
 
-> [!CAUTION]
-> La police Gunship et plusieurs médias/animations ne disposent pas encore
-> d’une preuve de redistribution suffisante. Une ISO publique ne devrait pas
-> contenir ces éléments tant qu’ils n’ont pas été régularisés ou remplacés.
-
-## Légende de l’audit
-
-| Statut | Signification |
-|---|---|
-| **Documenté** | Source et licence identifiées |
-| **À confirmer** | Source partielle ou texte de licence manquant |
-| **Bloquant** | Autorisation de redistribution non démontrée |
-
 ## Base du système
 
 | Composant | Projet/auteur | Source | Licence ou statut |
@@ -62,11 +49,11 @@ relicenciés par XanaOS et peuvent évoluer indépendamment de l’ISO.
 | Élément | Source officielle | Licence ou statut |
 |---|---|---|
 | Smart Video Wallpaper Reborn 2.13.0 | [Dépôt GitHub](https://github.com/luisbocanegra/plasma-smart-video-wallpaper-reborn) | GPL-2.0 et crédits du dépôt amont |
-| SecLists | [Dépôt GitHub](https://github.com/danielmiessler/SecLists) | MIT |
-| PolyMC 7.0 AppImage | [Release 7.0](https://github.com/PolyMC/PolyMC/releases/tag/7.0) | Code GPL-3.0-only ; logo CC BY-SA 4.0 |
-| Nexterm Connector 1.2.1-BETA | [Dépôt GitHub](https://github.com/gnmyt/Nexterm) | Licence fournie par le projet amont — **à confirmer** |
-| Ledger Live Desktop 4.4.0 | [Ledger Live](https://www.ledger.com/ledger-live) | Conditions et licences fournies par Ledger |
-| Krita 5.3.3 AppImage | [Krita](https://krita.org/) | GPL-3.0-only et licences tierces incluses |
+| SecLists | [Dépôt GitHub](https://github.com/danielmiessler/SecLists) | [MIT License](https://github.com/danielmiessler/SecLists/blob/master/LICENSE) |
+| PolyMC | [Release 7.0](https://github.com/PolyMC/PolyMC/releases/tag/7.0) | [GNU General Public License v3.0](https://github.com/PolyMC/PolyMC/blob/develop/LICENSE)|
+| Nexterm Connector| [Dépôt GitHub](https://github.com/gnmyt/Nexterm) | [MIT License](https://github.com/gnmyt/Nexterm/blob/main/LICENSE) |
+| Ledger Live Desktop | [Ledger Live](https://www.ledger.com/ledger-live) | Conditions et licences fournies par Ledger |
+| Krita 5.3.3 | [Krita](https://krita.org/) | [GNU General Public License v3.0 only](https://invent.kde.org/graphics/krita/-/blob/master/COPYING)|
 | Flathub | [Flathub](https://flathub.org/) | Dépôt ; chaque application conserve sa licence |
 | Discord Flatpak | [Fiche Flathub](https://flathub.org/apps/com.discordapp.Discord) | Logiciel propriétaire |
 | PolyMC Flatpak | [Fiche Flathub](https://flathub.org/apps/org.polymc.PolyMC) | GPL-3.0-only ; logo CC BY-SA 4.0 |
