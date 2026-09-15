@@ -31,6 +31,17 @@ for required_command in git curl unzip; do
     }
 done
 
+# Les médias, animations et thèmes volumineux sont versionnés avec Git LFS.
+# Après un clone sans filtre LFS, Git laisse à leur place de petits fichiers
+# texte « pointer », que unzip et les outils image ne peuvent pas utiliser.
+git lfs version >/dev/null 2>&1 || {
+    printf '%s\n' 'Erreur : git-lfs est requis pour récupérer les assets XanaOS.' >&2
+    exit 1
+}
+printf '%s\n' 'Synchronisation des assets Git LFS XanaOS…'
+git -C "$project_root" lfs install --local >/dev/null
+git -C "$project_root" lfs pull
+
 if [[ ! -d "$upstream_dir/.git" ]]; then
     git clone --depth=1 "$source_url" "$upstream_dir"
 else
@@ -46,7 +57,7 @@ fi
 
 for required_source in \
     "$firefox_extensions" \
-    "$project_root/LICENSE.md" \
+    "$project_root/COPYING" \
     "$project_root/THIRD_PARTY_CREDITS.md" \
     "$assets_dir/media/PROVENANCE.md" \
     "$sddm_theme_source/Main.qml" \
@@ -184,7 +195,7 @@ find "$sddm_theme_target" -type f -exec chmod 0644 {} +
 
 # Les informations légales doivent rester consultables dans le Live comme
 # dans le système installé par Calamares.
-install -Dm644 "$project_root/LICENSE.md" \
+install -Dm644 "$project_root/COPYING" \
     "$profile_root/root/xanaos-overlay/usr/share/doc/xanaos/LICENSE.md"
 install -Dm644 "$project_root/THIRD_PARTY_CREDITS.md" \
     "$profile_root/root/xanaos-overlay/usr/share/doc/xanaos/THIRD_PARTY_CREDITS.md"

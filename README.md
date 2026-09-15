@@ -18,6 +18,8 @@ Firefox et sélection de logiciels.
 - extensions Firefox configurables et contenu sponsorisé désactivé ;
 - images, vidéos, configuration Plasma et applications déployées pour chaque
   utilisateur ;
+- proposition facultative de télécharger XANA dans le dossier `Documents`,
+  puis de l’installer et de le lancer ;
 - somme SHA-256 générée automatiquement pour chaque ISO.
 
 ## État du projet
@@ -145,6 +147,7 @@ retirez l’ISO du lecteur virtuel avant de redémarrer.
 | [`wallpaper/`](wallpaper/) | Paquet du fond dynamique Plasma |
 | [`scripts/prepare.sh`](scripts/prepare.sh) | Préparation et assemblage du profil CachyOS |
 | [`scripts/check.sh`](scripts/check.sh) | Contrôles exécutés par `make check` |
+| [`docs/GESTION_DES_FICHIERS.md`](docs/GESTION_DES_FICHIERS.md) | Parcours complet des fichiers, paquets et scripts d’installation |
 
 Pour ajouter une extension Firefox publiée sur Mozilla Add-ons, utilisez le
 format suivant dans `config/firefox-extensions.conf` :
@@ -161,6 +164,24 @@ identifiant@extension|slug-amo|normal_installed|navbar
 Calamares installe le système puis exécute `xanaos-target-setup`. Ce script
 applique XanaOS aux comptes humains déjà créés. `xanaos-firstboot` configure de
 la même manière les utilisateurs ajoutés ultérieurement.
+
+À la première ouverture de Plasma sur le système installé, l’utilisateur peut
+télécharger le projet [XANA](https://git.joycraft.fr/The_booth/XANA) dans son
+dossier `Documents`. Le téléchargement et le lancement sont deux choix séparés :
+il est possible de refuser, de conserver seulement les sources, ou d’installer
+les dépendances puis de lancer XANA. Le choix peut être rouvert avec :
+
+```bash
+xanaos-xana-setup
+```
+
+La même action est disponible dans le menu des applications sous le nom
+**Installer ou lancer XANA**.
+
+Un guide utilisateur est installé dans `/usr/share/doc/xanaos/README.md` et un
+lien `Guide XanaOS.md` est placé dans le dossier `Documents` de chaque compte.
+L’architecture détaillée destinée aux personnes qui construisent l’ISO est
+décrite dans [docs/GESTION_DES_FICHIERS.md](docs/GESTION_DES_FICHIERS.md).
 
 Le post-installateur configure notamment Limine, Plymouth/LUKS, SDDM, CUPS,
 libvirt, les Flatpaks et certaines ressources téléchargées. Son journal est :
@@ -214,7 +235,7 @@ SHA-256 et refuse la publication si la révision locale diffère de
 ## Licence et crédits
 
 Les contributions originales XanaOS sont distribuées selon les conditions de
-[LICENSE.md](LICENSE.md). Les logiciels, thèmes, extensions, polices et médias
+[COPYING](COPYING). Les logiciels, thèmes, extensions, polices et médias
 tiers conservent leurs licences respectives.
 
 Consultez impérativement :
@@ -226,6 +247,6 @@ Consultez impérativement :
 - [assets/sddm/KDE-Story-Blue-SDDM-6/SOURCE.md](assets/sddm/KDE-Story-Blue-SDDM-6/SOURCE.md)
   pour la provenance exacte du thème SDDM.
 
-La restriction commerciale de `LICENSE.md` concerne uniquement les créations
-originales XanaOS. Elle ne remplace pas les licences GPL, LGPL, MIT, MPL ou les
-conditions propres aux ressources tierces.
+La licence AGPL-3.0 de `COPYING` concerne uniquement les créations originales
+XanaOS. Elle ne remplace pas les licences GPL, LGPL, MIT, MPL ou les conditions
+propres aux ressources tierces.

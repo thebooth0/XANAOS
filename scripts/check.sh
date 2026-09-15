@@ -4,13 +4,14 @@ set -Eeuo pipefail
 project_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 assets_dir="$project_root/assets"
 required=(
-    Makefile README.md LICENSE.md THIRD_PARTY_CREDITS.md config/packages.extra config/firefox-extensions.conf
+    Makefile README.md COPYING THIRD_PARTY_CREDITS.md docs/GESTION_DES_FICHIERS.md config/packages.extra config/firefox-extensions.conf
     scripts/prepare.sh scripts/build.sh scripts/check.sh scripts/clean.sh scripts/brand-boot.sh scripts/customize-airootfs.sh
     scripts/publish-release.sh
     overlays/airootfs/etc/hostname overlays/airootfs/etc/xanaos-release
     overlays/airootfs/etc/sddm.conf.d/xanaos-theme.conf
     overlays/airootfs/etc/sddm.conf.d/xanaos-virtual-keyboard.conf
     overlays/airootfs/usr/local/bin/xanaos-firstboot
+    overlays/airootfs/usr/local/bin/xanaos-xana-setup
     overlays/airootfs/usr/local/bin/xanaos-user-setup
     overlays/airootfs/usr/local/bin/xanaos-target-setup
     overlays/airootfs/usr/local/bin/xanaos-welcome
@@ -18,6 +19,8 @@ required=(
     overlays/airootfs/usr/local/bin/xanaos-calamares
     overlays/airootfs/usr/local/sbin/xanaos-online-setup
     overlays/airootfs/usr/share/applications/xanaos-installer.desktop
+    overlays/airootfs/usr/share/doc/xanaos/README.md
+    overlays/airootfs/usr/share/xanaos/applications/xanaos-xana-setup.desktop
     overlays/airootfs/usr/local/lib/xanaos/configure-calamares
     assets/logo_xana.png
     assets/plasma/kdeglobals
@@ -205,6 +208,32 @@ done < "$project_root/config/packages.extra"
 
 grep -Fqx firefox "$project_root/config/packages.extra" || {
     printf '%s\n' 'Firefox est absent de config/packages.extra.' >&2
+    exit 1
+}
+grep -Fqx kdialog "$project_root/config/packages.extra" || {
+    printf '%s\n' 'KDialog est absent de config/packages.extra.' >&2
+    exit 1
+}
+for xana_integration_marker in \
+    "repo_url='https://git.joycraft.fr/The_booth/XANA.git'" \
+    'xdg-user-dir DOCUMENTS' \
+    'git clone --depth=1' \
+    'bash ./setup.sh' \
+    'bash ./start.sh'; do
+    grep -Fq "$xana_integration_marker" \
+        "$project_root/overlays/airootfs/usr/local/bin/xanaos-xana-setup" || {
+        printf 'Intégration XANA incomplète : %s\n' "$xana_integration_marker" >&2
+        exit 1
+    }
+done
+grep -Fq 'xanaos-xana-setup --firstboot' \
+    "$project_root/overlays/airootfs/usr/local/bin/xanaos-firstboot" || {
+    printf '%s\n' 'Offre XANA absente du premier démarrage.' >&2
+    exit 1
+}
+grep -Fq 'Exec=/usr/local/bin/xanaos-xana-setup' \
+    "$project_root/overlays/airootfs/usr/share/xanaos/applications/xanaos-xana-setup.desktop" || {
+    printf '%s\n' 'Entrée du menu XANA invalide.' >&2
     exit 1
 }
 

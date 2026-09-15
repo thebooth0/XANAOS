@@ -6,47 +6,56 @@ set -Eeuo pipefail
 
 state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/xanaos"
 plasma_marker="$state_dir/plasma-firstboot-complete"
-[[ -e "$plasma_marker" ]] && exit 0
+xana_marker="$state_dir/xana-choice-complete"
+install -d -m 0700 "$state_dir"
 
-wallpaper_plugin='org.xanaos.supercomputer'
-wallpaper_package="/usr/share/plasma/wallpapers/$wallpaper_plugin"
-fallback_wallpaper='/usr/share/wallpapers/XanaOS/default.png'
-wallpaper_applied=false
+if [[ ! -e "$plasma_marker" ]]; then
+    wallpaper_plugin='org.xanaos.supercomputer'
+    wallpaper_package="/usr/share/plasma/wallpapers/$wallpaper_plugin"
+    fallback_wallpaper='/usr/share/wallpapers/XanaOS/default.png'
+    wallpaper_applied=false
 
-# Calamares crée l'utilisateur avant que la surcouche soit extraite : le
-# raccourci d'autostart doit donc être copié dans son HOME par user-setup. Une
-# fois Plasma réellement disponible, appliquer le fond à tous les écrans et à
-# l'activité active. Quelques secondes de délai couvrent le premier démarrage.
-for _attempt in {1..20}; do
-    if [[ -f "$wallpaper_package/metadata.json" ]]; then
-        if command -v qdbus6 >/dev/null 2>&1 && \
-           qdbus6 org.kde.plasmashell /PlasmaShell \
-               org.kde.PlasmaShell.evaluateScript "
-            var allDesktops = desktops();
-            for (var i = 0; i < allDesktops.length; i++) {
-              var d = allDesktops[i];
-              d.wallpaperPlugin = '$wallpaper_plugin';
-              d.currentConfigGroup = Array(
-                  'Wallpaper', '$wallpaper_plugin', 'General');
-            }" >/dev/null 2>&1; then
+    # Calamares crée l'utilisateur avant que la surcouche soit extraite : le
+    # raccourci d'autostart doit donc être copié dans son HOME par user-setup.
+    # Une fois Plasma disponible, appliquer le fond à tous les écrans.
+    for _attempt in {1..20}; do
+        if [[ -f "$wallpaper_package/metadata.json" ]]; then
+            if command -v qdbus6 >/dev/null 2>&1 && \
+               qdbus6 org.kde.plasmashell /PlasmaShell \
+                   org.kde.PlasmaShell.evaluateScript "
+                var allDesktops = desktops();
+                for (var i = 0; i < allDesktops.length; i++) {
+                  var d = allDesktops[i];
+                  d.wallpaperPlugin = '$wallpaper_plugin';
+                  d.currentConfigGroup = Array(
+                      'Wallpaper', '$wallpaper_plugin', 'General');
+                }" >/dev/null 2>&1; then
+                wallpaper_applied=true
+            fi
+        elif command -v plasma-apply-wallpaperimage >/dev/null 2>&1 && \
+             plasma-apply-wallpaperimage --fill-mode preserveAspectCrop \
+                 "$fallback_wallpaper" >/dev/null 2>&1; then
+            # Le PNG reste utilisable si le paquet dynamique est absent.
             wallpaper_applied=true
         fi
+
+        [[ "$wallpaper_applied" == true ]] && break
+        sleep 1
+    done
+
+    [[ "$wallpaper_applied" == false ]] || touch "$plasma_marker"
+fi
+
+# Le dépôt XANA appartient au compte final, jamais au Live ni à root. L'offre
+# est séparée du réglage Plasma afin qu'un fond déjà configuré ne la masque pas.
+if [[ ! -e "$xana_marker" ]]; then
+    if [[ -e /run/archiso ]]; then
+        touch "$xana_marker"
     else
-        # Le PNG reste utilisable si le paquet dynamique a été retiré d'une
-        # installation existante ou ne peut plus être trouvé.
-        if command -v plasma-apply-wallpaperimage >/dev/null 2>&1 && \
-           plasma-apply-wallpaperimage --fill-mode preserveAspectCrop \
-               "$fallback_wallpaper" >/dev/null 2>&1; then
-            wallpaper_applied=true
-        fi
+        /usr/local/bin/xanaos-xana-setup --firstboot || true
     fi
+fi
 
-    [[ "$wallpaper_applied" == true ]] && break
-    sleep 1
-done
-
-if [[ "$wallpaper_applied" == true ]]; then
-    install -d -m 0700 "$state_dir"
-    touch "$plasma_marker"
+if [[ -e "$plasma_marker" && -e "$xana_marker" ]]; then
     rm -f -- "${XDG_CONFIG_HOME:-$HOME/.config}/autostart/xanaos-firstboot.desktop"
 fi

@@ -17,12 +17,29 @@ data_dir="${XDG_DATA_HOME:-$HOME/.local/share}"
 
 install -d -m 0700 "$state_dir" "$config_dir" "$data_dir/icons"
 
+if command -v xdg-user-dirs-update >/dev/null 2>&1; then
+    xdg-user-dirs-update
+fi
+documents_dir="$(xdg-user-dir DOCUMENTS 2>/dev/null || true)"
+[[ -n "$documents_dir" && "$documents_dir" != "$HOME" ]] || documents_dir="$HOME/Documents"
+install -d -m 0755 "$documents_dir"
+
+# Rendre la documentation système facilement accessible sans la dupliquer.
+guide_source='/usr/share/doc/xanaos/README.md'
+guide_link="$documents_dir/Guide XanaOS.md"
+if [[ -f "$guide_source" && ! -e "$guide_link" && ! -L "$guide_link" ]]; then
+    ln -s "$guide_source" "$guide_link"
+fi
+if [[ ! -e /run/archiso && \
+      -f "$xanaos_share/applications/xanaos-xana-setup.desktop" ]]; then
+    install -Dm644 "$xanaos_share/applications/xanaos-xana-setup.desktop" \
+        "$data_dir/applications/xanaos-xana-setup.desktop"
+fi
+
 # Les AppImages peuvent avoir été téléchargées lors d'une nouvelle exécution du
 # post-installateur. Les synchroniser même si la configuration principale a
 # déjà été appliquée.
 if [[ -d "$xanaos_share/appimages" ]]; then
-    documents_dir="$(xdg-user-dir DOCUMENTS 2>/dev/null || true)"
-    [[ -n "$documents_dir" && "$documents_dir" != "$HOME" ]] || documents_dir="$HOME/Documents"
     install -d -m 0755 "$documents_dir/Appimages"
     cp -a "$xanaos_share/appimages/." "$documents_dir/Appimages/"
     find "$documents_dir/Appimages" -maxdepth 1 -type f -name '*.AppImage' -exec chmod 0755 {} +
@@ -30,10 +47,6 @@ fi
 
 if [[ -e "$marker" && "$force" == false ]]; then
     exit 0
-fi
-
-if command -v xdg-user-dirs-update >/dev/null 2>&1; then
-    xdg-user-dirs-update
 fi
 
 pictures_dir="$(xdg-user-dir PICTURES 2>/dev/null || true)"

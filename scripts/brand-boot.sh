@@ -36,6 +36,6 @@ sed -i \
 # même lorsque leur mode est exécutable dans la surcouche source.
 if ! grep -Fq '["/root/xanaos-overlay/usr/local/bin/xanaos-installer"]' "$archiso_dir/profiledef.sh"; then
     sed -i \
-        '/\["\/usr\/local\/bin\/pkexec-wrapper"\]/a\  ["/root/xanaos-overlay/usr/local/bin/xanaos-firstboot"]="0:0:755"\n  ["/root/xanaos-overlay/usr/local/bin/xanaos-user-setup"]="0:0:755"\n  ["/root/xanaos-overlay/usr/local/bin/xanaos-target-setup"]="0:0:755"\n  ["/root/xanaos-overlay/usr/local/bin/xanaos-installer"]="0:0:755"\n  ["/root/xanaos-overlay/usr/local/bin/xanaos-welcome"]="0:0:755"\n  ["/root/xanaos-overlay/usr/local/sbin/xanaos-online-setup"]="0:0:755"' \
+        '/\["\/usr\/local\/bin\/pkexec-wrapper"\]/a\  ["/root/xanaos-overlay/usr/local/bin/xanaos-firstboot"]="0:0:755"\n  ["/root/xanaos-overlay/usr/local/bin/xanaos-xana-setup"]="0:0:755"\n  ["/root/xanaos-overlay/usr/local/bin/xanaos-user-setup"]="0:0:755"\n  ["/root/xanaos-overlay/usr/local/bin/xanaos-target-setup"]="0:0:755"\n  ["/root/xanaos-overlay/usr/local/bin/xanaos-installer"]="0:0:755"\n  ["/root/xanaos-overlay/usr/local/bin/xanaos-welcome"]="0:0:755"\n  ["/root/xanaos-overlay/usr/local/sbin/xanaos-online-setup"]="0:0:755"' \
         "$archiso_dir/profiledef.sh"
 fi

@@ -9,6 +9,7 @@ overlay='/root/xanaos-overlay'
 cp -a -- "$overlay/." /
 chmod 0755 \
     /usr/local/bin/xanaos-firstboot \
+    /usr/local/bin/xanaos-xana-setup \
     /usr/local/bin/xanaos-user-setup \
     /usr/local/bin/xanaos-target-setup \
     /usr/local/bin/xanaos-installer \

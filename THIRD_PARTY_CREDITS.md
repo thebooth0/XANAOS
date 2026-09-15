@@ -80,7 +80,7 @@ CachyOS, KDE, Mozilla, des auteurs des composants cités ou des ayants droit de
 
 ## Portée de la licence XanaOS
 
-[`LICENSE.md`](LICENSE.md) s’applique uniquement aux contributions originales
+[`COPYING`](COPYING) s’applique uniquement aux contributions originales
 XanaOS pour lesquelles le projet détient les droits nécessaires. Elle ne peut
 pas modifier les permissions accordées par une licence GPL, LGPL, MIT, MPL,
 Boost ou par les conditions d’un autre titulaire de droits.

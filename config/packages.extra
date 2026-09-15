@@ -13,6 +13,7 @@ wireshark-qt
 tcpdump
 flatpak
 git
+kdialog
 base-devel
 libvirt
 virt-manager
