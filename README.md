@@ -93,6 +93,20 @@ out/XanaOS-0.1-dev-20260830-1430-x86_64.iso
 out/XanaOS-0.1-dev-20260830-1430-x86_64.iso.sha256
 ```
 
+La sortie complète de la dernière compilation est également conservée dans
+`build.log`. Si Pacman détecte un paquet corrompu, une signature invalide ou
+une désynchronisation temporaire d'un miroir, le script supprime uniquement
+le fichier de cache explicitement signalé comme corrompu et effectue une
+seconde tentative. Les contrôles de signatures restent activés.
+
+Si `sudo` n'a pas encore été déverrouillé dans le terminal, vous pouvez saisir
+le mot de passe avant le build puis lancer la commande :
+
+```bash
+sudo -v
+make build
+```
+
 ### 4. Vérifier l’image
 
 ```bash

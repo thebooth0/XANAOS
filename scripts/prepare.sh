@@ -93,6 +93,22 @@ done
 
 "$project_root/scripts/brand-boot.sh" "$upstream_dir/archiso"
 
+# Le mirrorlist de la machine qui construit l'ISO peut commencer par le proxy
+# Arch de CachyOS. Lorsqu'il est en retard sur les bases Arch, pacman reçoit un
+# 404 avant de passer au miroir suivant. Utiliser le miroir géographique
+# officiel d'Arch dans le profil de build garantit que la base et les paquets
+# proviennent du même service, sans modifier les miroirs de la machine hôte ni
+# ceux du système XanaOS installé.
+sed -i \
+    's|^Include = /etc/pacman.d/mirrorlist$|Server = https://geo.mirror.pkgbuild.com/$repo/os/$arch|' \
+    "$upstream_dir/archiso/pacman.conf"
+[[ "$(grep -Fc 'Server = https://geo.mirror.pkgbuild.com/$repo/os/$arch' \
+    "$upstream_dir/archiso/pacman.conf")" -eq 3 ]] || {
+    printf '%s\n' \
+        'Erreur : impossible de configurer les miroirs Arch du profil de build.' >&2
+    exit 1
+}
+
 # Le script amont associe trap_exit à EXIT sans vérifier le code de retour.
 # Bash exécute donc ce trap même après un build réussi et affiche à tort
 # « An unknown error has occurred ». Le trap ERR et les traps de signaux

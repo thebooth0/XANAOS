@@ -564,10 +564,10 @@ WallpaperItem {
         }
 
         Text { x: root.p(426); y: root.p(163); width: root.p(100); height: root.p(15); text: root.t("signal"); color: root.cyanSoft; font.family: root.hudFont; font.pixelSize: root.p(8); font.bold: true; renderType: Text.NativeRendering }
-        Text { x: root.p(426); y: root.p(227); width: root.p(100); height: root.p(15); text: root.t("frequency"); color: root.cyanSoft; font.family: root.hudFont; font.pixelSize: root.p(8); font.bold: true; renderType: Text.NativeRendering }
-        Text { x: root.p(426); y: root.p(291); width: root.p(100); height: root.p(15); text: root.t("phase"); color: root.cyanSoft; font.family: root.hudFont; font.pixelSize: root.p(8); font.bold: true; renderType: Text.NativeRendering }
-        Text { x: root.p(426); y: root.p(355); width: root.p(100); height: root.p(15); text: root.t("coherence"); color: root.cyanSoft; font.family: root.hudFont; font.pixelSize: root.p(8); font.bold: true; renderType: Text.NativeRendering }
-        Text { x: root.p(426); y: root.p(441); width: root.p(100); height: root.p(15); text: root.t("entropy"); color: root.cyanSoft; font.family: root.hudFont; font.pixelSize: root.p(8); font.bold: true; renderType: Text.NativeRendering }
+        Text { x: root.p(426); y: root.p(230); width: root.p(100); height: root.p(15); text: root.t("frequency"); color: root.cyanSoft; font.family: root.hudFont; font.pixelSize: root.p(8); font.bold: true; renderType: Text.NativeRendering }
+        Text { x: root.p(426); y: root.p(298); width: root.p(100); height: root.p(15); text: root.t("phase"); color: root.cyanSoft; font.family: root.hudFont; font.pixelSize: root.p(8); font.bold: true; renderType: Text.NativeRendering }
+        Text { x: root.p(426); y: root.p(362); width: root.p(100); height: root.p(15); text: root.t("coherence"); color: root.cyanSoft; font.family: root.hudFont; font.pixelSize: root.p(8); font.bold: true; renderType: Text.NativeRendering }
+        Text { x: root.p(426); y: root.p(455); width: root.p(100); height: root.p(15); text: root.t("entropy"); color: root.cyanSoft; font.family: root.hudFont; font.pixelSize: root.p(8); font.bold: true; renderType: Text.NativeRendering }
 
         Canvas { id: signalGraph; x: root.p(427); y: root.p(180); width: root.p(99); height: root.p(32); opacity: 0.95; onPaint: root.drawGraph(signalGraph, root.cpuHistory, "#42dcff") }
         Canvas { id: frequencyGraph; x: root.p(427); y: root.p(244); width: root.p(99); height: root.p(32); opacity: 0.92; onPaint: root.drawGraph(frequencyGraph, root.memoryHistory, "#49e7d1") }

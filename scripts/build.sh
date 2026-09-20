@@ -17,7 +17,47 @@ fi
 "$project_root/scripts/prepare.sh"
 
 cd "$project_root/upstream"
-sudo ./buildiso.sh -p desktop -v -w
+build_log="$project_root/build.log"
+: > "$build_log"
+build_attempt=1
+while :; do
+    printf '\n===== Tentative de build %d =====\n' "$build_attempt" | tee -a "$build_log"
+    if sudo ./buildiso.sh -p desktop -v -w 2>&1 | tee -a "$build_log"; then
+        break
+    else
+        build_status="${PIPESTATUS[0]}"
+    fi
+
+    # Les miroirs synchronisent séparément leurs bases, paquets et signatures.
+    # Une fenêtre de désynchronisation ou un ancien fichier du cache peut faire
+    # échouer pacman une première fois. Supprimer uniquement le paquet que
+    # pacman a explicitement déclaré corrompu, puis réessayer une seule fois.
+    if ((build_attempt == 1)) && grep -Eiq \
+        'failed retrieving file|signature .* (is )?invalid|invalid or corrupted package|signature .* invalide|paquet invalide ou corrompu' \
+        "$build_log"; then
+        while IFS= read -r bad_package; do
+            resolved_package="$(realpath -m -- "$bad_package")"
+            case "$resolved_package" in
+                /var/cache/pacman/pkg/*.pkg.tar.*)
+                    printf 'Suppression du paquet corrompu du cache : %s\n' \
+                        "$resolved_package" | tee -a "$build_log"
+                    sudo rm -f -- "$resolved_package" "${resolved_package}.sig"
+                    ;;
+            esac
+        done < <(sed -n \
+            's|^:: File \(/var/cache/pacman/pkg/[^ ]*\.pkg\.tar\.[^ ]*\) is corrupted .*|\1|p' \
+            "$build_log")
+
+        printf '%s\n' \
+            'Pacman a rencontré un miroir ou un cache incohérent ; nouvelle tentative unique…' \
+            | tee -a "$build_log"
+        build_attempt=2
+        continue
+    fi
+
+    printf 'Échec du build. Journal complet : %s\n' "$build_log" >&2
+    exit "$build_status"
+done
 install -d "$project_root/out"
 build_stamp="$(date +%Y%m%d-%H%M)"
 while IFS= read -r -d '' iso; do
