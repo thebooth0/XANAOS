@@ -47,6 +47,7 @@ required=(
     assets/media/live-wallpapers/solo-leveling.3840x2160.mp4
     wallpaper/org.xanaos.supercomputer/metadata.json
     wallpaper/org.xanaos.supercomputer/contents/ui/main.qml
+    wallpaper/org.xanaos.supercomputer/contents/scripts/network-info
     wallpaper/org.xanaos.supercomputer/contents/images/background.png
     wallpaper/org.xanaos.supercomputer/contents/fonts/gunship.ttf
     assets/plymouth/code-lyoko-luks-v6.zip
@@ -97,6 +98,20 @@ for package in kirigami plasma-workspace qt6-5compat qt6-svg qt6-virtualkeyboard
         exit 1
     }
 done
+grep -Fq 'connectedSources: [root.networkInfoCommand]' \
+    "$project_root/wallpaper/org.xanaos.supercomputer/contents/ui/main.qml" || {
+    printf '%s\n' 'Collecteur réseau absent du wallpaper XanaOS.' >&2
+    exit 1
+}
+for sensor_id in \
+    gpu/all/usage gpu/all/usedVram gpu/all/totalVram \
+    pressure/cpu/some10Sec os/system/hostname os/system/uptime; do
+    grep -Fq "sensorId: \"$sensor_id\"" \
+        "$project_root/wallpaper/org.xanaos.supercomputer/contents/ui/main.qml" || {
+        printf 'Capteur du wallpaper absent : %s\n' "$sensor_id" >&2
+        exit 1
+    }
+done
 
 check_plymouth_frames() {
     local source_dir="$1"
@@ -122,6 +137,7 @@ check_plymouth_frames "$assets_dir/plymouth/animation_success" 159
 check_plymouth_frames "$assets_dir/plymouth/animation_shutdown" 55
 bash -n \
     "$project_root"/scripts/*.sh \
+    "$project_root/wallpaper/org.xanaos.supercomputer/contents/scripts/network-info" \
     "$project_root"/overlays/airootfs/usr/local/bin/xanaos-* \
     "$project_root"/overlays/airootfs/usr/local/sbin/xanaos-online-setup \
     "$project_root"/overlays/airootfs/usr/local/lib/xanaos/configure-calamares

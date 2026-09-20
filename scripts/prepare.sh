@@ -71,6 +71,7 @@ for required_source in \
     "$videos_dir" \
     "$wallpaper_package/metadata.json" \
     "$wallpaper_package/contents/ui/main.qml" \
+    "$wallpaper_package/contents/scripts/network-info" \
     "$wallpaper_package/contents/images/background.png" \
     "$wallpaper_package/contents/fonts/gunship.ttf" \
     "$calamares_boost_compat/libboost_python314.so.1.91.0" \
@@ -241,6 +242,8 @@ find "$profile_root/root/xanaos-overlay/usr/share/plasma/wallpapers/org.xanaos.s
     -type d -exec chmod 0755 {} +
 find "$profile_root/root/xanaos-overlay/usr/share/plasma/wallpapers/org.xanaos.supercomputer" \
     -type f -exec chmod 0644 {} +
+chmod 0755 \
+    "$profile_root/root/xanaos-overlay/usr/share/plasma/wallpapers/org.xanaos.supercomputer/contents/scripts/network-info"
 # L'image de fond du paquet sert aussi de secours si le paquet dynamique est
 # absent, et d'illustration statique pour les composants qui l'exigent.
 install -Dm644 "$wallpaper" \

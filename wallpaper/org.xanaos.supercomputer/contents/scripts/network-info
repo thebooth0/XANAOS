@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+set -u
+
+# Retourne uniquement des informations réseau déjà connues du noyau et de
+# systemd-resolved. Aucune connexion sortante n'est réalisée.
+default_route="$(/usr/bin/ip -4 route show default 2>/dev/null | /usr/bin/head -n 1)"
+interface="$(/usr/bin/awk '
+    { for (i = 1; i <= NF; ++i) if ($i == "dev" && i < NF) { print $(i + 1); exit } }
+' <<< "$default_route")"
+gateway="$(/usr/bin/awk '
+    { for (i = 1; i <= NF; ++i) if ($i == "via" && i < NF) { print $(i + 1); exit } }
+' <<< "$default_route")"
+
+if [[ -z "$interface" ]]; then
+    interface="$(/usr/bin/ip -4 -o address show scope global 2>/dev/null | \
+        /usr/bin/awk '$2 != "lo" { print $2; exit }')"
+fi
+
+ipv4=''
+if [[ -n "$interface" ]]; then
+    ipv4="$(/usr/bin/ip -4 -o address show dev "$interface" scope global 2>/dev/null | \
+        /usr/bin/awk '{ split($4, address, "/"); print address[1]; exit }')"
+fi
+
+dns=''
+if [[ -n "$interface" ]] && command -v resolvectl >/dev/null 2>&1; then
+    dns="$(resolvectl dns "$interface" 2>/dev/null | \
+        /usr/bin/sed -n 's/^[^:]*:[[:space:]]*//p' | \
+        /usr/bin/awk '{ print $1; exit }')"
+fi
+if [[ -z "$dns" && -r /etc/resolv.conf ]]; then
+    dns="$(/usr/bin/awk '$1 == "nameserver" { print $2; exit }' /etc/resolv.conf)"
+fi
+
+printf 'INTERFACE=%s\n' "${interface:---}"
+printf 'IP=%s\n' "${ipv4:---}"
+printf 'GATEWAY=%s\n' "${gateway:---}"
+printf 'DNS=%s\n' "${dns:---}"
