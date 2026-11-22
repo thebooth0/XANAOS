@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Install XanaOS
+Name[fr]=Installer XanaOS
+GenericName=System installer
+GenericName[fr]=Installateur système
+Comment=Install XanaOS on this computer
+Comment[fr]=Installer XanaOS sur le disque
+Exec=/usr/bin/xanaos-installer
+Icon=/usr/share/xanaos/logo_xana.png
+Terminal=false
+Categories=System;
+StartupNotify=true

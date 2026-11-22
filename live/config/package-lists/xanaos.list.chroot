@@ -1,0 +1,28 @@
+# Paquets de premier niveau de l'image Live XanaOS. Les dépendances et
+# recommandations (KDE Plasma, applications…) viennent des paquets xanaos-*,
+# construits par `make packages` et copiés dans config/packages.chroot.
+# Les microcodes et firmwares sont ajoutés par --firmware-chroot true.
+
+# Noyau et système Live
+linux-image-amd64
+live-boot
+live-config
+keyutils
+util-linux-extra
+
+# Langue et bureau
+task-french
+task-french-kde-desktop
+pipewire-audio
+
+# Machines virtuelles
+qemu-guest-agent
+
+# GRUB BIOS (grub-install hors ligne depuis l'installateur)
+grub-pc-bin
+
+# XanaOS (xanaos-branding, xanaos-media et xanaos-tuning suivent en dépendances)
+xanaos-desktop
+xanaos-gaming
+xanaos-infra
+xanaos-installer

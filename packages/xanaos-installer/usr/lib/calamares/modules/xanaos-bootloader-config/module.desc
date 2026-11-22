@@ -1,0 +1,6 @@
+---
+type:       "job"
+name:       "xanaos-bootloader-config"
+interface:  "process"
+command:    "/usr/share/xanaos/installer/bootloader-config"
+timeout:    900

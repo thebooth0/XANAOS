@@ -1,0 +1,4 @@
+/etc/default/grub.d/xanaos-branding.cfg
+/etc/issue.d/xanaos.issue
+/etc/sddm.conf.d/xanaos-theme.conf
+/etc/sddm.conf.d/xanaos-virtual-keyboard.conf

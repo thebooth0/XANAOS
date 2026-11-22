@@ -1,0 +1,183 @@
+#!/usr/bin/env bash
+# xanaos-gaming-setup — logiciels de jeu de XanaOS (Flatpak, dépôt Flathub).
+#
+#   xanaos-gaming-setup liste                    catalogue et état
+#   xanaos-gaming-setup plan <logiciels…>        montre ce qui serait fait, sans rien faire
+#   xanaos-gaming-setup installer <logiciels…>   montre le plan, demande confirmation, installe
+#   xanaos-gaming-setup etat                     code 0 si Steam et Heroic sont installés
+#
+# Logiciels : steam heroic lutris protonplus protontricks bottles discord sober
+#             polymc prism retroarch obs
+# Options : --oui (sans confirmation)  --pause (attend Entrée à la fin)
+#           --installation=NOM (installation Flatpak nommée, utilisée par
+#           l'installateur pour écrire dans le système cible)
+# Interface graphique : xanaos-jeux.
+#
+# Ce que fait « installer » et rien d'autre :
+#   1. dépôt Flathub ajouté s'il manque, clé de signature réparée si absente ;
+#   2. applications Flatpak demandées, à leur dernière version ; Flatpak
+#      télécharge avec elles les runtimes dont elles dépendent ;
+#   3. pour Steam, Heroic et Lutris : ProtonPlus et les couches Vulkan
+#      MangoHud et Gamescope de la version de leur runtime ;
+#   4. si la partition /games existe : accès en lecture-écriture pour ces
+#      lanceurs. Aucun service, aucun réglage système, aucune mise à jour
+#      d'autres applications.
+# Anciennes options acceptées : --install (steam), --heroic, --extras, --status.
+set -Eeuo pipefail
+
+declare -A APP_ID=(
+    [steam]=com.valvesoftware.Steam
+    [heroic]=com.heroicgameslauncher.hgl
+    [lutris]=net.lutris.Lutris
+    [protonplus]=com.vysp3r.ProtonPlus
+    [protontricks]=com.github.Matoking.protontricks
+    [discord]=com.discordapp.Discord
+    [sober]=org.vinegarhq.Sober
+    [polymc]=org.polymc.PolyMC
+    [prism]=org.prismlauncher.PrismLauncher
+    [bottles]=com.usebottles.bottles
+    [retroarch]=org.libretro.RetroArch
+    [obs]=com.obsproject.Studio
+)
+declare -A APP_DESC=(
+    [steam]="Steam (Valve) : boutique et lanceur, Proton intégré"
+    [heroic]="Heroic : jeux GOG, Epic Games et Amazon Prime Gaming"
+    [lutris]="Lutris : lanceur multi-sources (installateurs communautaires, émulateurs)"
+    [protonplus]="ProtonPlus : installe Proton-CachyOS et GE-Proton pour les lanceurs"
+    [protontricks]="Protontricks : outils Winetricks pour les jeux Steam"
+    [discord]="Discord : messagerie vocale et textuelle"
+    [sober]="Sober : Roblox"
+    [polymc]="PolyMC : lanceur Minecraft"
+    [prism]="Prism Launcher : lanceur Minecraft (suite communautaire de PolyMC)"
+    [bottles]="Bottles : jeux et logiciels Windows hors des lanceurs"
+    [retroarch]="RetroArch : émulateurs de consoles"
+    [obs]="OBS Studio : enregistrement et diffusion en direct"
+)
+ORDER=(steam heroic lutris protonplus protontricks bottles discord sober polymc prism retroarch obs)
+# Lanceurs : ProtonPlus et couches MangoHud/Gamescope ajoutés avec eux.
+LAUNCHERS=(steam heroic lutris bottles)
+
+die() { echo "xanaos-gaming-setup : $*" >&2; exit 1; }
+usage() { sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//'; }
+
+action='' yes=false pause=false installation='' items=()
+for a in "$@"; do
+    case "$a" in
+        liste|list) action=liste ;;
+        plan) action=plan ;;
+        installer|install) action=installer ;;
+        etat|status|--status) action=etat ;;
+        --install) action=installer; items+=(steam) ;;
+        --heroic) action=installer; items+=(heroic) ;;
+        --extras) action=installer; items+=(heroic lutris protontricks discord sober polymc) ;;
+        --oui|--yes|-y) yes=true ;;
+        --pause) pause=true ;;
+        --installation=*) installation="${a#--installation=}" ;;
+        -h|--help|aide) usage; exit 0 ;;
+        -*) die "option inconnue : $a" ;;
+        *) [[ -n "${APP_ID[$a]:-}" ]] || die "logiciel inconnu : $a (voir « xanaos-gaming-setup liste »)"
+           items+=("$a") ;;
+    esac
+done
+finish() { local rc=$?; if $pause; then read -rp 'Appuyez sur Entrée pour fermer…' _ || true; fi; exit $rc; }
+trap finish EXIT
+
+if [[ -n "$installation" ]]; then
+    fp_target=(--installation="$installation")
+else
+    fp_target=(--system)
+fi
+installed() { flatpak info "${fp_target[@]}" "$1" >/dev/null 2>&1; }
+is_launcher() { local l; for l in "${LAUNCHERS[@]}"; do [[ "$1" == "$l" ]] && return 0; done; return 1; }
+
+case "$action" in
+etat)
+    installed "${APP_ID[steam]}" && installed "${APP_ID[heroic]}"
+    exit $? ;;
+liste)
+    for k in "${ORDER[@]}"; do
+        if installed "${APP_ID[$k]}"; then st='installé'; else st='—'; fi
+        printf '  %-13s %-10s %s\n' "$k" "$st" "${APP_DESC[$k]}"
+    done
+    exit 0 ;;
+plan|installer) ;;
+*) usage; exit 2 ;;
+esac
+[[ ${#items[@]} -gt 0 ]] || die "aucun logiciel demandé (voir « xanaos-gaming-setup liste »)"
+
+# Liste finale, sans doublons, ProtonPlus ajouté pour les lanceurs.
+declare -A want=()
+for k in "${items[@]}"; do
+    want[$k]=1
+    is_launcher "$k" && want[protonplus]=1
+done
+todo=() launchers=()
+for k in "${ORDER[@]}"; do
+    [[ -n "${want[$k]:-}" ]] || continue
+    todo+=("$k")
+    is_launcher "$k" && launchers+=("$k")
+done
+
+show_plan() {
+    echo "Plan (Flatpak, dépôt Flathub, installation ${installation:-système}) :"
+    echo "  1. Dépôt Flathub : ajouté s'il manque, clé de signature vérifiée."
+    echo "  2. Applications, à leur dernière version :"
+    [[ ${#todo[@]} -gt 0 ]] || echo "       (aucune)"
+    for k in "${todo[@]}"; do
+        if installed "${APP_ID[$k]}"; then st='déjà installé, laissé tel quel'; else st='à installer'; fi
+        printf '       - %-28s %s (%s)\n' "${APP_ID[$k]}" "${APP_DESC[$k]}" "$st"
+    done
+    echo "     Flatpak télécharge aussi les runtimes dont elles dépendent"
+    echo "     (bibliothèques Freedesktop/GNOME, 32 bits, pilotes graphiques Mesa)."
+    if [[ ${#launchers[@]} -gt 0 ]]; then
+        echo "  3. Couches Vulkan MangoHud et Gamescope à la version du runtime de :"
+        echo "       ${launchers[*]}"
+        if mountpoint -q /games; then
+            echo "  4. Accès à /games pour : ${launchers[*]} protonplus"
+        fi
+    fi
+    echo "  Rien d'autre : aucun service, aucun réglage système, aucune autre application mise à jour."
+}
+show_plan
+[[ "$action" == installer ]] || exit 0
+
+[[ $EUID -eq 0 ]] || die "à exécuter avec sudo (ou utiliser l'application « Jeux XanaOS »)"
+if ! $yes; then
+    read -rp 'Continuer ? [o/N] ' answer || answer=''
+    [[ "$answer" =~ ^[oOyY] ]] || { echo 'Abandon : rien n’a été modifié.'; exit 1; }
+fi
+
+echo '==> Dépôt Flathub'
+/usr/libexec/xanaos/flathub-remote ${installation:+--installation="$installation"}
+
+fp() { flatpak install "${fp_target[@]}" --noninteractive -y flathub "$@"; }
+ids=()
+for k in "${todo[@]}"; do ids+=("${APP_ID[$k]}"); done
+echo "==> Applications : ${ids[*]}"
+fp "${ids[@]}"
+
+for k in "${launchers[@]}"; do
+    runtime="$(flatpak info "${fp_target[@]}" --show-runtime "${APP_ID[$k]}")"
+    branch="${runtime##*/}"
+    echo "==> Couches MangoHud et Gamescope pour $k ($runtime)"
+    fp "org.freedesktop.Platform.VulkanLayer.MangoHud//$branch" \
+       "org.freedesktop.Platform.VulkanLayer.gamescope//$branch"
+done
+
+if [[ ${#launchers[@]} -gt 0 && -z "$installation" ]] && mountpoint -q /games; then
+    for k in "${launchers[@]}" protonplus; do
+        flatpak override --system --filesystem=/games "${APP_ID[$k]}"
+    done
+    echo '==> Accès à /games accordé'
+fi
+
+echo '==> Terminé.'
+for k in "${launchers[@]}"; do
+    case "$k" in
+        steam)  echo '    Steam : ProtonPlus → Steam (Flatpak) → Proton-CachyOS ; Propriétés du jeu → Compatibilité ;'
+                echo '            options de lancement : gamemoderun mangohud %command%' ;;
+        heroic) echo '    Heroic : ProtonPlus → Heroic Games Launcher (Flatpak) → Proton-CachyOS ;'
+                echo '             paramètres du jeu : ce Proton, GameMode et MangoHud activés' ;;
+        lutris) echo '    Lutris : ProtonPlus → Lutris (Flatpak) pour ajouter Proton-CachyOS ou Wine-GE' ;;
+    esac
+done

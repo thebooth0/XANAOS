@@ -1,0 +1,13 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: XanaOS
+
+Files: *
+Copyright: XanaOS contributors
+License: AGPL-3.0-or-later
+ Voir /usr/share/doc/xanaos/LICENSE.md.
+
+Files: files/helpers/* files/calamares/modules/*
+Copyright: XanaOS contributors ; d'après calamares-settings-debian
+ (Debian Calamares maintainers, GPL-3.0-or-later)
+License: GPL-3.0-or-later
+ Voir /usr/share/common-licenses/GPL-3.

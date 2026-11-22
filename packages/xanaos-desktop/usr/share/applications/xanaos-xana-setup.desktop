@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Install or launch XANA
+Name[fr]=Installer ou lancer XANA
+Comment=Manage the optional XANA assistant for this account
+Comment[fr]=Gérer l’assistant XANA facultatif pour ce compte
+Exec=/usr/bin/xanaos-xana-setup
+Icon=/usr/share/xanaos/logo_xana.png
+Terminal=false
+Categories=Utility;
+StartupNotify=true

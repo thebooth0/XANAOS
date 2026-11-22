@@ -1,0 +1,19 @@
+#!/bin/sh
+# Appelé par GameMode (/etc/gamemode.ini, section [custom]) avec le compte de
+# l'utilisateur. GameMode règle déjà le gouverneur CPU sur « performance »
+# avant « start » et le restaure avant « end » (vérifié dans les sources
+# 1.8.2). Ce script aligne power-profiles-daemon (EPP amd-pstate,
+# platform_profile ACPI) puis restaure le profil précédent.
+state="${XDG_RUNTIME_DIR:-/tmp}/xanaos-gamemode-profile"
+command -v powerprofilesctl >/dev/null 2>&1 || exit 0
+case "$1" in
+    start)
+        [ -e "$state" ] || powerprofilesctl get > "$state" 2>/dev/null || exit 0
+        powerprofilesctl set performance 2>/dev/null || true ;;
+    end)
+        if [ -s "$state" ]; then
+            powerprofilesctl set "$(cat "$state")" 2>/dev/null || true
+            rm -f "$state"
+        fi ;;
+esac
+exit 0

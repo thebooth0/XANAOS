@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+# Lancé à chaque ouverture de session Plasma (/etc/xdg/autostart). Chaque
+# étape enregistre un marqueur ; le script se termine immédiatement ensuite.
+set -Eeuo pipefail
+
+[[ "$EUID" -ne 0 ]] || exit 0
+/usr/bin/xanaos-user-setup
+
+state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/xanaos"
+plasma_marker="$state_dir/plasma-firstboot-complete"
+xana_marker="$state_dir/xana-choice-complete"
+gpu_marker="$state_dir/gpu-offer-complete"
+activities_marker="$state_dir/activities-complete"
+install -d -m 0700 "$state_dir"
+is_live=false
+[[ -d /run/live/medium ]] && is_live=true
+
+ask() { # message, oui, non
+    command -v kdialog >/dev/null 2>&1 || return 1
+    kdialog --title 'XanaOS' --yes-label "$2" --no-label "$3" --yesno "$1"
+}
+
+if [[ ! -e "$plasma_marker" ]]; then
+    wallpaper_plugin='org.xanaos.supercomputer'
+    wallpaper_package="/usr/share/plasma/wallpapers/$wallpaper_plugin"
+    fallback_wallpaper='/usr/share/wallpapers/XanaOS/default.png'
+    applied=false
+    # Attendre que plasmashell réponde, puis appliquer le fond à tous les
+    # bureaux (y compris les écrans ajoutés depuis la création du modèle).
+    for _attempt in {1..20}; do
+        if [[ -f "$wallpaper_package/metadata.json" ]] && command -v qdbus6 >/dev/null 2>&1; then
+            qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "
+                var allDesktops = desktops();
+                for (var i = 0; i < allDesktops.length; i++) {
+                  var d = allDesktops[i];
+                  d.wallpaperPlugin = '$wallpaper_plugin';
+                  d.currentConfigGroup = Array('Wallpaper', '$wallpaper_plugin', 'General');
+                }" >/dev/null 2>&1 && applied=true
+        elif command -v plasma-apply-wallpaperimage >/dev/null 2>&1; then
+            plasma-apply-wallpaperimage --fill-mode preserveAspectCrop \
+                "$fallback_wallpaper" >/dev/null 2>&1 && applied=true
+        fi
+        [[ "$applied" == true ]] && break
+        sleep 1
+    done
+    [[ "$applied" == false ]] || touch "$plasma_marker"
+fi
+
+# Le reste ne concerne que le système installé.
+[[ "$is_live" == false ]] || exit 0
+
+# Activités Plasma « Travail » et « Jeu » (mode jeu, xanaos-mode).
+if [[ ! -e "$activities_marker" ]] && command -v xanaos-mode >/dev/null 2>&1; then
+    xanaos-mode activites >/dev/null 2>&1 && touch "$activities_marker"
+fi
+
+if [[ ! -e "$xana_marker" ]]; then
+    /usr/bin/xanaos-xana-setup --firstboot || true
+fi
+
+# Pilote graphique : proposé une seule fois par compte, relançable avec
+# « sudo xanaos-gpu-setup ».
+if [[ ! -e "$gpu_marker" ]] && command -v xanaos-gpu-setup >/dev/null 2>&1; then
+    if summary="$(xanaos-gpu-setup --needs-driver 2>/dev/null)"; then
+        if ask "$summary\n\nInstaller maintenant le pilote recommandé ? Une connexion Internet est nécessaire ; un redémarrage sera demandé." \
+            'Installer' 'Plus tard'; then
+            konsole -e pkexec /usr/sbin/xanaos-gpu-setup --install --pause || true
+        fi
+    fi
+    touch "$gpu_marker"
+fi

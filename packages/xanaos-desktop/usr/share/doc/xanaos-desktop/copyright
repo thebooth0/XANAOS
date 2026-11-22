@@ -1,0 +1,14 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: XanaOS
+
+Files: *
+Copyright: XanaOS contributors
+License: AGPL-3.0-or-later
+ Voir /usr/share/doc/xanaos/LICENSE.md.
+
+Files: build/firefox/extensions/*
+Copyright: auteurs respectifs (voir THIRD_PARTY_CREDITS.md)
+License: various
+ uBlock Origin, KeePassXC-Browser, Privacy Badger : GPL-3.0-only ;
+ To Google Translate : MPL-2.0. Archives XPI signées par Mozilla, non
+ modifiées.

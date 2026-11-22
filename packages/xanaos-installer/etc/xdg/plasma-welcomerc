@@ -1,0 +1,8 @@
+# Live XanaOS uniquement (paquet xanaos-installer, purgé à l'installation).
+# Le module kded de plasma-welcome ouvre le Centre de bienvenue KDE quand
+# LastSeenVersion est vide (première session) : dans le Live, il masquerait
+# l'installateur ouvert par xanaos-welcome. Valeur non vide + pas de page de
+# mise à jour = pas d'ouverture automatique (vérifié dans daemon.cpp 6.3).
+[General]
+LastSeenVersion=99.0
+ShowUpdatePage=false

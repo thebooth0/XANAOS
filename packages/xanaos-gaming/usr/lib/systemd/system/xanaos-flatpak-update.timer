@@ -1,0 +1,11 @@
+[Unit]
+Description=XanaOS : vérification horaire des mises à jour Flatpak (au plus une par jour)
+ConditionKernelCommandLine=!boot=live
+
+[Timer]
+OnBootSec=10min
+OnUnitActiveSec=1h
+RandomizedDelaySec=10min
+
+[Install]
+WantedBy=timers.target

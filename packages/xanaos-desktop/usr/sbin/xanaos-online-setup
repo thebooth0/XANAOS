@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+# Téléchargements système facultatifs de XanaOS (réseau requis). Relançable :
+# chaque élément déjà présent est ignoré. Les Flatpaks de jeu sont gérés par
+# xanaos-gaming-setup (paquet xanaos-gaming).
+set -Eeuo pipefail
+
+[[ "$EUID" -eq 0 ]] || { echo 'xanaos-online-setup doit être exécuté en root.' >&2; exit 1; }
+
+failures=0
+tmp="$(mktemp -d /tmp/xanaos-online.XXXXXX)"
+trap 'rm -rf -- "$tmp"' EXIT
+warn() { printf 'AVERTISSEMENT : %s\n' "$*" >&2; failures=$((failures + 1)); }
+
+download_appimage() { # nom, url
+    local destination="/usr/share/xanaos/appimages/$1"
+    [[ -s "$destination" ]] && return 0
+    if curl --fail --location --retry 3 --connect-timeout 20 \
+        --output "$destination.part" "$2"; then
+        mv -f -- "$destination.part" "$destination"
+        chmod 0755 "$destination"
+    else
+        rm -f -- "$destination.part"
+        warn "téléchargement impossible : $1"
+    fi
+}
+
+install -d -m 0755 /usr/share/xanaos/appimages
+download_appimage 'PolyMC-Linux-7.0-x86_64.AppImage' \
+    'https://github.com/PolyMC/PolyMC/releases/download/7.0/PolyMC-Linux-7.0-x86_64.AppImage'
+download_appimage 'nexterm-connector-linux-x64.AppImage' \
+    'https://github.com/gnmyt/Nexterm/releases/download/v1.2.1-BETA/nexterm-connector-linux-x64.AppImage'
+download_appimage 'ledger-live-desktop-4.4.0-linux-x86_64.AppImage' \
+    'https://download.live.ledger.com/ledger-live-desktop-4.4.0-linux-x86_64.AppImage'
+download_appimage 'krita-5.3.3-x86_64.AppImage' \
+    'https://download.kde.org/stable/krita/5.3.3/krita-5.3.3-x86_64.AppImage'
+
+# Applications sans paquet Debian 13 (vérifié) : proposées en Flatpak.
+# Dépôt Flathub et sa clé (xanaos-gaming) : réparé s'il a été créé sans clé.
+if [[ -x /usr/libexec/xanaos/flathub-remote ]]; then
+    /usr/libexec/xanaos/flathub-remote || warn 'clé du dépôt Flathub'
+fi
+if command -v flatpak >/dev/null 2>&1 && flatpak remotes --system | grep -q '^flathub'; then
+    flatpak install --system --noninteractive -y flathub \
+        com.visualstudio.code com.vscodium.codium md.obsidian.Obsidian \
+        org.raspberrypi.rpi-imager || warn 'applications Flatpak (VS Code, VSCodium, Obsidian, Raspberry Pi Imager)'
+else
+    warn 'Flathub absent : installer xanaos-gaming ou ajouter le dépôt Flathub'
+fi
+
+if [[ ! -d /usr/share/seclists/Discovery ]]; then
+    install -d -m 0755 /usr/share/seclists
+    if curl --fail --location --retry 3 --output "$tmp/seclists.zip" \
+        'https://github.com/danielmiessler/SecLists/archive/refs/heads/master.zip'; then
+        bsdtar -xf "$tmp/seclists.zip" --strip-components 1 -C /usr/share/seclists || \
+            warn 'extraction de SecLists impossible'
+    else
+        warn 'SecLists non téléchargé'
+    fi
+fi
+
+# Greffon Plasma « Smart Video Wallpaper Reborn » (QML pur, sans compilation)
+# pour les fonds vidéo facultatifs. Version et somme SHA-256 figées.
+video_id='luisbocanegra.smart.video.wallpaper.reborn'
+video_version='2.13.0'
+video_sha256='a6048e73da7ef85cbfc47c67ab877ed1c0b330f22525808e9f1df70277ae31e5'
+if [[ ! -d "/usr/share/plasma/wallpapers/$video_id" ]]; then
+    archive="$tmp/video-wallpaper.tar.gz"
+    if curl --fail --location --retry 3 --output "$archive" \
+        "https://github.com/luisbocanegra/plasma-smart-video-wallpaper-reborn/archive/refs/tags/v$video_version.tar.gz" && \
+       printf '%s  %s\n' "$video_sha256" "$archive" | sha256sum --check --quiet; then
+        tar -xzf "$archive" -C "$tmp"
+        kpackagetool6 --global --type Plasma/Wallpaper \
+            --install "$tmp/plasma-smart-video-wallpaper-reborn-$video_version/package" || \
+            warn 'installation du greffon vidéo impossible'
+    else
+        warn 'greffon vidéo non téléchargé ou somme SHA-256 invalide'
+    fi
+fi
+
+((failures == 0))

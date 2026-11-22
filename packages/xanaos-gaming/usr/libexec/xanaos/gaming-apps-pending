@@ -1,0 +1,12 @@
+#!/bin/sh
+# Installation de Steam et Heroic laissée en attente par l'installateur
+# (pas de réseau pendant l'installation). Lancé par
+# xanaos-gaming-apps.timer jusqu'à réussite ; le marqueur contient la liste.
+set -e
+marker=/var/lib/xanaos/gaming-apps-pending
+[ -s "$marker" ] || exit 0
+curl -fsS --max-time 20 -o /dev/null https://dl.flathub.org/repo/flathub.flatpakrepo \
+    || { echo "Flathub injoignable, nouvel essai plus tard."; exit 0; }
+# shellcheck disable=SC2046
+/usr/sbin/xanaos-gaming-setup installer $(cat "$marker") --oui
+rm -f "$marker"

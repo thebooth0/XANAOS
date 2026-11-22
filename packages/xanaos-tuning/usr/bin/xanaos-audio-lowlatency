@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Active ou désactive le profil PipeWire faible latence pour le compte courant.
+set -Eeuo pipefail
+conf="${XDG_CONFIG_HOME:-$HOME/.config}/pipewire"
+share=/usr/share/xanaos/pipewire
+main="$conf/pipewire.conf.d/99-xanaos-lowlatency.conf"
+pulse="$conf/pipewire-pulse.conf.d/99-xanaos-lowlatency.conf"
+restart() { systemctl --user restart pipewire.service pipewire-pulse.service wireplumber.service 2>/dev/null || true; }
+case "${1:-status}" in
+    on)
+        install -Dm644 "$share/pipewire-lowlatency.conf" "$main"
+        install -Dm644 "$share/pipewire-pulse-lowlatency.conf" "$pulse"
+        restart; echo 'Profil faible latence activé (vérifier avec pw-top).' ;;
+    off)
+        rm -f -- "$main" "$pulse"; restart; echo 'Profil PipeWire par défaut rétabli.' ;;
+    status)
+        [[ -e "$main" ]] && echo 'actif' || echo 'inactif' ;;
+    *) echo 'Usage : xanaos-audio-lowlatency on|off|status' >&2; exit 2 ;;
+esac

@@ -1,0 +1,13 @@
+#!/bin/sh
+set -e
+case "$1" in
+    remove|purge|abort-install|disappear)
+        if dpkg-divert --listpackage /usr/lib/os-release | grep -qx xanaos-branding; then
+            dpkg-divert --package xanaos-branding --remove --no-rename \
+                --divert /usr/lib/os-release.debian /usr/lib/os-release
+            [ -e /usr/lib/os-release.debian ] && mv -f /usr/lib/os-release.debian /usr/lib/os-release
+        fi
+        ;;
+esac
+
+exit 0

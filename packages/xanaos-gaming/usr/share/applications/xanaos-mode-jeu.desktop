@@ -1,0 +1,22 @@
+[Desktop Entry]
+Type=Application
+Name=Mode jeu
+GenericName=Basculer entre mode jeu et mode bureau
+Comment=Profil performance, pause des applications choisies, activité « Jeu »
+Exec=xanaos-mode basculer
+Icon=input-gaming
+Categories=Game;Settings;
+Keywords=jeu;gaming;performance;pause;activité;
+Actions=jeu;bureau;reglages;
+
+[Desktop Action jeu]
+Name=Passer en mode jeu
+Exec=xanaos-mode jeu
+
+[Desktop Action bureau]
+Name=Revenir au mode bureau
+Exec=xanaos-mode bureau
+
+[Desktop Action reglages]
+Name=Réglages du mode jeu
+Exec=xanaos-jeux --mode-jeu

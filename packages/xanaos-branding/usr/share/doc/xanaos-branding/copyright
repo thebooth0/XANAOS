@@ -1,0 +1,38 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: XanaOS
+Source: https://git.joycraft.fr/The_booth/XanaOS
+
+Files: *
+Copyright: XanaOS contributors
+License: AGPL-3.0-or-later
+Comment: Texte complet dans /usr/share/doc/xanaos/LICENSE.md (xanaos-desktop).
+
+Files: build/sddm/KDE-Story-Blue-SDDM-6/*
+Copyright: l4k1 / L4ki
+License: GPL-3.0-or-later and LGPL-2.0-or-later
+Comment: https://github.com/L4ki/KDE-Story-Blue-Plasma-Themes, révision
+ 9eb08da7f73677eb2094290c8b7324cfddd780d1, adaptée à Plasma 6 par XanaOS.
+ Voir SDDM-THEME-SOURCE.md. Textes : /usr/share/common-licenses/GPL-3,
+ /usr/share/common-licenses/LGPL-2.
+
+Files: build/wallpaper/*
+Copyright: XanaOS contributors
+License: GPL-3.0-or-later
+Comment: les ressources graphiques et la police incorporées sont à
+ contrôler séparément (voir THIRD_PARTY_CREDITS.md).
+
+Files: build/plymouth/*
+Copyright: XanaOS contributors
+License: AGPL-3.0-or-later
+Comment: projet de fans inspiré de Code Lyoko, sans affiliation avec les
+ ayants droit de l'œuvre.
+
+License: AGPL-3.0-or-later
+ Ce programme est un logiciel libre ; voir la GNU Affero General Public
+ License version 3 ou ultérieure, publiée par la Free Software Foundation.
+
+License: GPL-3.0-or-later
+ Voir /usr/share/common-licenses/GPL-3.
+
+License: LGPL-2.0-or-later
+ Voir /usr/share/common-licenses/LGPL-2.

@@ -1,0 +1,4 @@
+# Les backports ne sont utilisés que sur demande explicite (-t trixie-backports).
+Package: *
+Pin: release n=trixie-backports
+Pin-Priority: 100

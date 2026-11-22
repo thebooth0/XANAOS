@@ -1,0 +1,95 @@
+#! /bin/sh
+# shellcheck disable=SC2034,SC2154  # variables lues par grub-mkconfig_lib
+# SPDX-License-Identifier: GPL-3.0-or-later
+# XanaOS — entrées GRUB stables sur le noyau Debian.
+#
+# Inspiré de /etc/grub.d/10_linux (GRUB, GPL-3.0-or-later). Produit :
+#   « XanaOS »            id xanaos-debian : noyau Debian, paramètres complets
+#   « XanaOS — secours »  id xanaos-rescue : même noyau, sans les paramètres
+#                         XanaOS (GRUB_CMDLINE_LINUX_DEFAULT) ni pilote NVIDIA
+# Les entrées habituelles de 10_linux (tous les noyaux) restent générées.
+set -e
+
+prefix="/usr"
+exec_prefix="/usr"
+datarootdir="/usr/share"
+. "$pkgdatadir/grub-mkconfig_lib"
+
+XANAOS_BOOT_KERNEL=stable
+[ -r /etc/xanaos/boot.conf ] && . /etc/xanaos/boot.conf
+
+# Noyaux Debian : linux-image-<version>-amd64 (exclut cloud, rt et les noyaux
+# construits localement, par exemple *-xanaos-cachyos).
+list=""
+for k in /boot/vmlinuz-*-amd64; do
+    [ -f "$k" ] || continue
+    case "$k" in *-cloud-amd64|*-rt-amd64) continue ;; esac
+    grub_file_is_not_garbage "$k" || continue
+    version="${k#/boot/vmlinuz-}"
+    pkg_version="$(dpkg-query -W -f '${Version}' "linux-image-$version" 2>/dev/null || true)"
+    [ -n "$pkg_version" ] || continue
+    case "$XANAOS_BOOT_KERNEL" in
+        stable) case "$pkg_version" in *~bpo*) continue ;; esac ;;
+        newest) ;;
+        *) [ "$version" = "$XANAOS_BOOT_KERNEL" ] || continue ;;
+    esac
+    list="$list $k"
+done
+# Repli : aucun noyau hors backports → prendre le plus récent des noyaux Debian.
+if [ -z "$list" ] && [ "$XANAOS_BOOT_KERNEL" = stable ]; then
+    for k in /boot/vmlinuz-*-amd64; do
+        [ -f "$k" ] && dpkg-query -W "linux-image-${k#/boot/vmlinuz-}" >/dev/null 2>&1 && list="$list $k"
+    done
+fi
+[ -n "$list" ] || exit 0
+
+kernel="$(version_find_latest $list)"
+version="${kernel#/boot/vmlinuz-}"
+basename="$(basename "$kernel")"
+dirname="$(dirname "$kernel")"
+rel_dirname="$(make_system_path_relative_to_its_root "$dirname")"
+
+initrd=""
+for candidate in "initrd.img-$version" "initrd-$version.img"; do
+    if [ -e "$dirname/$candidate" ]; then initrd="$candidate"; break; fi
+done
+
+if [ "x${GRUB_DEVICE_UUID}" = "x" ] || [ "x${GRUB_DISABLE_LINUX_UUID}" = "xtrue" ] \
+    || ! test -e "/dev/disk/by-uuid/${GRUB_DEVICE_UUID}"; then
+    root_device="${GRUB_DEVICE}"
+else
+    root_device="UUID=${GRUB_DEVICE_UUID}"
+fi
+
+base_args="${GRUB_CMDLINE_LINUX}"
+if [ "x${GRUB_FS}" = xbtrfs ]; then
+    rootsubvol="$(make_system_path_relative_to_its_root /)"
+    rootsubvol="${rootsubvol#/}"
+    [ -z "$rootsubvol" ] || base_args="rootflags=subvol=${rootsubvol} ${base_args}"
+fi
+
+if [ "x$dirname" = "x/boot" ] && [ "x${GRUB_DEVICE_BOOT}" != "x" ]; then
+    access="$(prepare_grub_to_access_device "${GRUB_DEVICE_BOOT}" | grub_add_tab)"
+else
+    access="$(prepare_grub_to_access_device "${GRUB_DEVICE}" | grub_add_tab)"
+fi
+
+gettext_printf "Found XanaOS Debian kernel: %s\n" "$kernel" >&2
+
+entry() { # titre, id, paramètres
+    echo "menuentry '$(echo "$1" | grub_quote)' --class xanaos --class debian --class gnu-linux --class os \$menuentry_id_option '$2' {"
+    echo "	load_video"
+    echo "	insmod gzio"
+    printf '%s\n' "$access"
+    echo "	echo	'Chargement de Linux $version…'"
+    echo "	linux	${rel_dirname}/${basename} root=${root_device} ro $3"
+    if [ -n "$initrd" ]; then
+        echo "	echo	'Chargement du disque mémoire initial…'"
+        echo "	initrd	${rel_dirname}/${initrd}"
+    fi
+    echo "}"
+}
+
+entry "XanaOS" xanaos-debian "${base_args} ${GRUB_CMDLINE_LINUX_DEFAULT}"
+entry "XanaOS — secours (noyau Debian ${version}, sans réglages XanaOS)" xanaos-rescue \
+    "${base_args} modprobe.blacklist=nvidia,nvidia_drm,nvidia_modeset,nvidia_uvm"

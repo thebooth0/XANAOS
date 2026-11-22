@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Code Lyoko LUKS V5
+Description=Code Lyoko inspired LUKS unlock screen with blinking underscore caret
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/code-lyoko-luks
+ScriptFile=/usr/share/plymouth/themes/code-lyoko-luks/code-lyoko-luks.script

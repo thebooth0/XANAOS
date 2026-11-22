@@ -1,0 +1,33 @@
+#!/bin/sh
+# Installe dans la cible, sans réseau, les paquets de configuration du
+# chargeur avant que le module bootloader n'exécute grub-install. Les .deb ont
+# été téléchargés dans le Live par le hook live-build 0100 ; leurs dépendances
+# (grub-*-bin, grub2-common, shim-signed, ucf) sont déjà dans le SquashFS.
+set -e
+. /usr/share/xanaos/installer/common.sh
+CHROOT="$(target_root)"
+debs=/usr/share/xanaos/installer/debs
+install_local() { # noms de paquets…
+    # dpkg -i plutôt qu'apt : apt --no-download refuse aussi les .deb locaux,
+    # et les dépendances sont déjà présentes dans le SquashFS copié.
+    files=""
+    for p in "$@"; do
+        f="$(ls "$CHROOT$debs/${p}"_*.deb | head -1)"
+        files="$files ${f#"$CHROOT"}"
+    done
+    # shellcheck disable=SC2086
+    in_target dpkg -i $files
+}
+if findmnt -no SOURCE "$CHROOT" | grep -q '^/dev/mapper/'; then
+    echo 'UMASK=0077' > "$CHROOT/etc/initramfs-tools/conf.d/initramfs-permissions"
+    install_local cryptsetup-initramfs
+fi
+if [ -d /sys/firmware/efi/efivars ]; then
+    echo ' * GRUB UEFI (shim + GRUB signés Debian)'
+    install_local grub-efi-amd64
+else
+    echo ' * GRUB BIOS'
+    install_local grub-pc
+fi
+rm -rf "$CHROOT$debs"
+sed -i 's/^#GRUB_DISABLE_OS_PROBER=false/GRUB_DISABLE_OS_PROBER=false/' "$CHROOT/etc/default/grub" || true

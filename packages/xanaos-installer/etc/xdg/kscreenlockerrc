@@ -1,0 +1,6 @@
+# Session Live (paquet xanaos-installer, retiré du système installé) : le
+# compte « liveuser » a un mot de passe que l'utilisateur ne connaît pas.
+# Pas de verrouillage automatique ni au réveil.
+[Daemon]
+Autolock=false
+LockOnResume=false

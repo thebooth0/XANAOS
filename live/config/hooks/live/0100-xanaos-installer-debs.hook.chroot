@@ -1,0 +1,13 @@
+#!/bin/sh
+# Télécharge (sans les installer) les paquets de chargeur que l'installateur
+# pose hors ligne dans le système cible : grub-pc et grub-efi-amd64 sont en
+# conflit et ne peuvent pas cohabiter dans le Live, cryptsetup-initramfs n'est
+# utile que pour une installation chiffrée. Utilisés par
+# /usr/share/xanaos/installer/bootloader-config (xanaos-installer).
+set -e
+dest=/usr/share/xanaos/installer/debs
+mkdir -p "$dest"
+cd "$dest"
+apt-get -o APT::Sandbox::User=root download \
+	grub-efi-amd64 grub-pc cryptsetup-initramfs
+ls -l "$dest"

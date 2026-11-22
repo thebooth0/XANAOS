@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=XanaOS Welcome
+Exec=/usr/bin/xanaos-welcome
+OnlyShowIn=KDE;
+X-KDE-autostart-after=panel
+NoDisplay=true

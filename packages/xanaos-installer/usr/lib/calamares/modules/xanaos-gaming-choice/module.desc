@@ -1,0 +1,5 @@
+---
+type:       "job"
+name:       "xanaos-gaming-choice"
+interface:  "python"
+script:     "main.py"

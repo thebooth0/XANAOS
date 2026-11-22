@@ -1,0 +1,18 @@
+#!/bin/sh
+# Finitions du média Live (exécuté dans binary/ sur la machine de build).
+set -e
+
+# GRUB (UEFI) : libellés des entrées générées par live-build.
+if [ -f boot/grub/grub.cfg ]; then
+	sed -i \
+		-e 's/"Live system (\([^)]*\) fail-safe mode)"/"XanaOS Live (\1 mode sans échec)"/' \
+		-e 's/"Live system (\([^)]*\))"/"XanaOS Live (\1)"/' \
+		boot/grub/grub.cfg
+fi
+
+# ISOLINUX (BIOS) : vesamenu n'affiche que le jeu de caractères CP437.
+for f in isolinux/*.cfg; do
+	[ -f "$f" ] || continue
+	iconv -f UTF-8 -t CP437 "$f" > "$f.cp437"
+	mv "$f.cp437" "$f"
+done

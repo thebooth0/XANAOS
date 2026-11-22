@@ -1,0 +1,20 @@
+#!/bin/sh
+set -e
+case "$1" in
+    configure)
+        # Appliquer immédiatement sur un système démarré (pas dans un chroot).
+        if [ -d /run/systemd/system ]; then
+            systemctl restart systemd-sysctl.service || true
+            udevadm control --reload-rules || true
+            udevadm trigger --subsystem-match=block --action=change || true
+        fi
+        # fstrim.timer est déjà activé par util-linux sur Debian 13 ; s'en
+        # assurer (TRIM hebdomadaire, transmis à travers LUKS avec discard).
+        systemctl enable fstrim.timer >/dev/null 2>&1 || true
+        if [ -e /boot/grub/grub.cfg ] && command -v update-grub >/dev/null 2>&1; then
+            update-grub || true
+        fi
+        ;;
+esac
+
+exit 0

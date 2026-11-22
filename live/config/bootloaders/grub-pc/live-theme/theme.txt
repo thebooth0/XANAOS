@@ -1,0 +1,40 @@
+# Thème GRUB du média Live XanaOS (UEFI). Fond : scripts/make-boot-splash.py ;
+# le menu s'affiche dans le panneau central (x 97–703, y 111–411 en 800x600).
+desktop-image: "../splash.png"
+title-text: ""
+message-font: "Unifont Regular 16"
+message-color: "#b8d8ff"
+terminal-font: "Unifont Regular 16"
+
++ boot_menu {
+        left = 140
+        width = 520
+        top = 262
+        height = 140
+        item_font = "Unifont Regular 16"
+        item_color = "#9cc4f0"
+        selected_item_font = "Unifont Regular 16"
+        selected_item_color = "#ffffff"
+        selected_item_pixmap_style = "select_*.png"
+        item_height = 24
+        item_padding = 8
+        item_spacing = 4
+        icon_width = 0
+        icon_height = 0
+        item_icon_space = 0
+        scrollbar = false
+}
+
++ progress_bar {
+        id = "__timeout__"
+        left = 20%
+        top = 100%-46
+        width = 60%
+        height = 18
+        font = "Unifont Regular 16"
+        text_color = "#ffffff"
+        fg_color = "#2f7fd8"
+        bg_color = "#0a1a3a"
+        border_color = "#6fb4ff"
+        text = "@TIMEOUT_NOTIFICATION_LONG@"
+}

@@ -1,0 +1,6 @@
+---
+type:       "job"
+name:       "xanaos-sources-final"
+interface:  "process"
+command:    "/usr/share/xanaos/installer/sources-final"
+timeout:    900

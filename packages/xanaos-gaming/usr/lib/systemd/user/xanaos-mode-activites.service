@@ -1,0 +1,13 @@
+[Unit]
+Description=XanaOS : mode jeu lié à l'activité Plasma « Jeu »
+Documentation=file:/usr/share/doc/xanaos-gaming/
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+ExecStart=/usr/bin/xanaos-mode suivre-activites
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=graphical-session.target

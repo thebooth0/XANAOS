@@ -1,0 +1,181 @@
+#!/usr/bin/env bash
+# xanaos-diag — état des réglages de performance et de latence de XanaOS.
+# Lecture seule. Exécuté avec sudo, il affiche en plus l'état dm-crypt
+# (discards) et le mode de préemption lu dans debugfs.
+set -uo pipefail
+
+if [[ "${1:-}" == -h || "${1:-}" == --help ]]; then
+    printf '%s\n' 'Usage : xanaos-diag [--no-color]' \
+        'Affiche pression CPU/mémoire/E-S, pilote GPU, noyau, TRIM à travers LUKS,' \
+        'sysctl XanaOS, zram, ordonnanceurs d’E/S et gouverneur CPU.'
+    exit 0
+fi
+if [[ -t 1 && "${1:-}" != --no-color ]]; then
+    B=$'\e[1m'; G=$'\e[32m'; Y=$'\e[33m'; R=$'\e[31m'; N=$'\e[0m'
+else
+    B=''; G=''; Y=''; R=''; N=''
+fi
+section() { printf '\n%s== %s ==%s\n' "$B" "$1" "$N"; }
+ok()      { printf '  %s[OK]%s %s\n' "$G" "$N" "$*"; }
+warn()    { printf '  %s[ATTENTION]%s %s\n' "$Y" "$N" "$*"; }
+bad()     { printf '  %s[PROBLÈME]%s %s\n' "$R" "$N" "$*"; }
+info()    { printf '  %s\n' "$*"; }
+have()    { command -v "$1" >/dev/null 2>&1; }
+readf()   { [[ -r "$1" ]] && tr -d '\0' < "$1" 2>/dev/null; }
+is_root=false; [[ $EUID -eq 0 ]] && is_root=true
+
+section 'Système'
+. /etc/os-release 2>/dev/null && info "Distribution : ${PRETTY_NAME:-?}"
+info "Noyau        : $(uname -r) ($(uname -v | cut -c1-60))"
+info "Ligne de cmd : $(readf /proc/cmdline)"
+pkg="linux-image-$(uname -r)"
+if have dpkg-query && pv="$(dpkg-query -W -f '${Version}' "$pkg" 2>/dev/null)"; then
+    case "$pv" in *~bpo*) info "Origine      : Debian backports ($pv)";; *) info "Origine      : Debian ($pv)";; esac
+else
+    warn "Noyau non fourni par un paquet Debian (noyau personnalisé ?)"
+fi
+preempt=''
+if $is_root && [[ -r /sys/kernel/debug/sched/preempt ]]; then
+    preempt="$(readf /sys/kernel/debug/sched/preempt)"
+elif have journalctl; then
+    preempt="$(journalctl -k -b --no-pager -q 2>/dev/null | grep -o 'Dynamic Preempt: [a-z]*' | tail -1)"
+fi
+info "Préemption   : ${preempt:-inconnue (relancer avec sudo)}"
+if [[ -r /sys/kernel/sched_ext/state ]]; then
+    info "sched_ext    : $(readf /sys/kernel/sched_ext/state) $(readf /sys/kernel/sched_ext/root/ops 2>/dev/null)"
+else
+    info "sched_ext    : non disponible dans ce noyau"
+fi
+if have mokutil; then info "Secure Boot  : $(mokutil --sb-state 2>/dev/null | head -1)"; fi
+
+section 'Pression (PSI, /proc/pressure) — avg10/avg60/avg300 en %'
+for r in cpu memory io; do
+    if [[ -r /proc/pressure/$r ]]; then
+        while read -r kind rest; do
+            read -r a10 a60 a300 _ <<<"$(sed -E 's/avg10=([^ ]+) avg60=([^ ]+) avg300=([^ ]+).*/\1 \2 \3/' <<<"$rest")"
+            line="$(printf '%-7s %-5s %6s %6s %6s' "$r" "$kind" "$a10" "$a60" "$a300")"
+            if awk -v v="$a10" 'BEGIN{exit !(v >= 20)}'; then bad "$line"
+            elif awk -v v="$a10" 'BEGIN{exit !(v >= 5)}'; then warn "$line"
+            else ok "$line"; fi
+        done < "/proc/pressure/$r"
+    else
+        warn "/proc/pressure/$r absent (PSI désactivé ?)"
+    fi
+done
+info "Repères : io « full » > 5 % pendant un gel = blocage disque ; memory « some » élevé = manque de RAM."
+
+section 'CPU et énergie'
+cpu0=/sys/devices/system/cpu/cpu0/cpufreq
+info "Modèle       : $(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2- | sed 's/^ //')"
+drv="$(readf $cpu0/scaling_driver)"
+info "Pilote freq. : ${drv:-aucun}"
+[[ -r /sys/devices/system/cpu/amd_pstate/status ]] && info "amd-pstate   : $(readf /sys/devices/system/cpu/amd_pstate/status)"
+case "$drv" in
+    amd-pstate-epp|amd-pstate|intel_pstate) ok "pilote CPPC/HWP actif" ;;
+    acpi-cpufreq) if grep -q AuthenticAMD /proc/cpuinfo; then
+            warn "acpi-cpufreq sur AMD : activer CPPC dans le BIOS pour amd-pstate (docs/TUNING.md)"
+        else info "acpi-cpufreq"; fi ;;
+esac
+info "Gouverneur   : $(readf $cpu0/scaling_governor)"
+[[ -r $cpu0/energy_performance_preference ]] && info "EPP          : $(readf $cpu0/energy_performance_preference)"
+if have powerprofilesctl; then info "Profil ppd   : $(powerprofilesctl get 2>/dev/null || echo indisponible)"; fi
+if have gamemoded; then info "GameMode     : $(gamemoded -s 2>/dev/null | head -1)"; fi
+
+section 'Mémoire et swap'
+info "$(free -h | sed -n '1,3p' | sed '2,$s/^/  /')"
+if have zramctl && [[ -n "$(zramctl --noheadings 2>/dev/null)" ]]; then
+    zramctl 2>/dev/null | sed 's/^/  /'
+    ok "zram actif"
+else
+    warn "aucun périphérique zram"
+fi
+swapon --show 2>/dev/null | sed 's/^/  /'
+for key in vm.swappiness vm.page-cluster vm.dirty_background_ratio vm.dirty_ratio \
+           vm.dirty_background_bytes vm.dirty_bytes vm.max_map_count; do
+    info "$(printf '%-26s = %s' "$key" "$(sysctl -n "$key" 2>/dev/null)")"
+done
+[[ "$(sysctl -n vm.max_map_count 2>/dev/null)" -ge 1048576 ]] 2>/dev/null \
+    && ok "vm.max_map_count suffisant pour Proton" || warn "vm.max_map_count bas (jeux Proton)"
+info "THP          : $(readf /sys/kernel/mm/transparent_hugepage/enabled)"
+info "Écriture     : $(grep -E '^(Dirty|Writeback):' /proc/meminfo | tr -s ' ' | tr '\n' ' ')"
+
+section 'Disques, ordonnanceurs et TRIM'
+lsblk -d -o NAME,MODEL,ROTA,TRAN,SIZE 2>/dev/null | sed 's/^/  /'
+for q in /sys/block/*/queue/scheduler; do
+    dev="${q#/sys/block/}"; dev="${dev%%/*}"
+    case "$dev" in loop*|ram*|zram*|sr*|dm-*) continue ;; esac
+    info "$(printf '%-10s ordonnanceur : %s' "$dev" "$(readf "$q")")"
+done
+crypt_found=false
+for dm in /sys/block/dm-*; do
+    [[ -r "$dm/dm/uuid" ]] || continue
+    uuid="$(readf "$dm/dm/uuid")"
+    [[ "$uuid" == CRYPT-* ]] || continue
+    crypt_found=true
+    name="$(readf "$dm/dm/name")"
+    max="$(readf "$dm/queue/discard_max_bytes")"
+    if [[ "${max:-0}" -gt 0 ]]; then
+        ok "LUKS $name : TRIM transmis (discard_max_bytes=$max)"
+    else
+        bad "LUKS $name : TRIM bloqué — ajouter « discard » dans /etc/crypttab puis update-initramfs -u"
+    fi
+    if $is_root && have cryptsetup; then
+        info "    $(cryptsetup status "$name" 2>/dev/null | grep -E 'type:|flags:' | tr -s ' ' | tr '\n' ' ')"
+    fi
+done
+$crypt_found || info "Aucun volume LUKS ouvert."
+if [[ -r /etc/crypttab ]] && grep -Evq '^\s*(#|$)' /etc/crypttab; then
+    while read -r name _ _ opts; do
+        [[ -z "$name" || "$name" == \#* ]] && continue
+        [[ ",$opts," == *,discard,* ]] && ok "crypttab $name : discard" || warn "crypttab $name : sans discard"
+    done < /etc/crypttab
+fi
+if have systemctl; then
+    state="$(systemctl is-enabled fstrim.timer 2>/dev/null)"
+    [[ "$state" == enabled ]] && ok "fstrim.timer activé ($(systemctl show fstrim.timer -p LastTriggerUSec --value 2>/dev/null))" \
+        || warn "fstrim.timer : ${state:-inconnu}"
+fi
+findmnt -rno TARGET,FSTYPE,OPTIONS / /home /games /boot 2>/dev/null | while read -r t f o; do
+    info "$(printf '%-6s %-6s %s' "$t" "$f" "$o")"
+    if [[ "$f" == btrfs ]] && have btrfs && $is_root; then
+        btrfs qgroup show "$t" >/dev/null 2>&1 && warn "quotas Btrfs (qgroups) actifs sur $t : coûteux en E/S" \
+            || ok "quotas Btrfs désactivés sur $t"
+    fi
+done
+
+section 'Graphique'
+if have lspci; then
+    lspci -nnk 2>/dev/null | grep -A3 -E 'VGA|3D|Display' | grep -E 'VGA|3D|Display|driver in use' | sed 's/^/  /'
+fi
+if [[ -r /proc/driver/nvidia/version ]]; then
+    info "NVIDIA       : $(head -1 /proc/driver/nvidia/version | sed 's/.*Kernel Module *//')"
+    info "modeset      : $(readf /sys/module/nvidia_drm/parameters/modeset) fbdev : $(readf /sys/module/nvidia_drm/parameters/fbdev 2>/dev/null)"
+    pv="$(grep -E 'PreserveVideoMemoryAllocations' /proc/driver/nvidia/params 2>/dev/null | awk '{print $2}')"
+    [[ "$pv" == 1 ]] && ok "NVreg_PreserveVideoMemoryAllocations=1 (veille)" || warn "PreserveVideoMemoryAllocations=${pv:-?}"
+    for s in nvidia-suspend nvidia-resume nvidia-hibernate; do
+        info "$(printf '%-18s %s' "$s" "$(systemctl is-enabled $s.service 2>/dev/null)")"
+    done
+elif lsmod 2>/dev/null | grep -q '^nouveau'; then
+    info "NVIDIA       : pilote libre nouveau (voir xanaos-gpu-setup --detect)"
+fi
+if have glxinfo; then
+    glxinfo -B 2>/dev/null | grep -E 'OpenGL renderer|OpenGL version' | sed 's/^/  /'
+fi
+if have vulkaninfo; then
+    vulkaninfo --summary 2>/dev/null | grep -E 'deviceName|driverInfo' | sed 's/^/  /'
+fi
+mesa="$(dpkg-query -W -f '${Version}' libgl1-mesa-dri 2>/dev/null)"
+[[ -n "$mesa" ]] && info "Mesa (paquet): $mesa"
+info "Session      : ${XDG_SESSION_TYPE:-?} ${XDG_CURRENT_DESKTOP:-}"
+
+section 'Audio'
+if have pw-metadata; then
+    info "PipeWire     : $(pipewire --version 2>/dev/null | tail -1)"
+    pw-metadata -n settings 0 2>/dev/null | grep -E 'clock\.(rate|quantum|min-quantum|force-quantum)' \
+        | sed -E "s/.*key:'([^']+)' value:'([^']+)'.*/  \1 = \2/"
+fi
+[[ -e "${XDG_CONFIG_HOME:-${HOME:-/root}/.config}/pipewire/pipewire.conf.d/99-xanaos-lowlatency.conf" ]] \
+    && info "Profil faible latence XanaOS : actif" || info "Profil faible latence XanaOS : inactif (xanaos-audio-lowlatency on)"
+
+$is_root || printf '\n%s\n' 'Astuce : « sudo xanaos-diag » ajoute l’état dm-crypt, debugfs et les quotas Btrfs.'
+exit 0

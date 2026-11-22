@@ -1,0 +1,15 @@
+[Unit]
+Description=XanaOS : extension GL Flatpak assortie au pilote NVIDIA
+Documentation=man:flatpak-update(1)
+ConditionPathExists=/var/lib/xanaos/flatpak-gl-update-pending
+ConditionPathExists=/proc/driver/nvidia/version
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/flatpak update --system --noninteractive -y
+ExecStartPost=/usr/bin/rm -f /var/lib/xanaos/flatpak-gl-update-pending
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,29 @@
+#!/bin/sh
+# Mise à jour quotidienne des applications Flatpak du système (Steam, Heroic…).
+# Lancé toutes les heures par xanaos-flatpak-update.timer : ne fait rien si
+# la dernière mise à jour réussie date de moins de 24 h, ni pendant un jeu
+# (GameMode actif pour un des comptes connectés), pour ne pas prendre de
+# bande passante ni d'E/S en pleine partie.
+# Désactiver : sudo systemctl disable --now xanaos-flatpak-update.timer
+set -e
+stamp=/var/lib/xanaos/flatpak-last-update
+command -v flatpak >/dev/null 2>&1 || exit 0
+if [ -e "$stamp" ] && [ -z "$(find "$stamp" -mmin +1380)" ]; then
+    exit 0
+fi
+for uid_dir in /run/user/[0-9]*; do
+    [ -S "$uid_dir/bus" ] || continue
+    uid="${uid_dir##*/}"
+    user="$(getent passwd "$uid" | cut -d: -f1)" || continue
+    [ -n "$user" ] || continue
+    if runuser -u "$user" -- env DBUS_SESSION_BUS_ADDRESS="unix:path=$uid_dir/bus" \
+        gamemoded -s 2>/dev/null | grep -q 'is active'; then
+        echo "Jeu en cours ($user) : mise à jour reportée."
+        exit 0
+    fi
+done
+/usr/libexec/xanaos/flathub-remote
+flatpak update --system --noninteractive -y
+flatpak uninstall --system --unused --noninteractive -y || true
+install -d /var/lib/xanaos
+touch "$stamp"

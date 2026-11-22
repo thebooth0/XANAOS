@@ -1,0 +1,46 @@
+#!/bin/sh
+# Dépôt Flathub, avec sa clé de signature.
+#   flathub-remote                       installation système (/var/lib/flatpak)
+#   flathub-remote --installation=NOM    installation nommée (/etc/flatpak/installations.d)
+# Ajoute le dépôt depuis le fichier livré (hors ligne) s'il manque, puis
+# réimporte la clé si le trousseau du dépôt est absent : un ajout fait
+# pendant la construction de l'ISO créait le dépôt sans clé, et toute
+# installation échouait alors (« Can't check signature: public key not
+# found »).
+set -e
+repo_file=/usr/share/xanaos/gaming/flathub.flatpakrepo
+target=--system
+base=/var/lib/flatpak
+case "${1:-}" in
+    --installation=*)
+        name="${1#--installation=}"
+        target="--installation=$name"
+        base="$(awk -v n="[Installation \"$name\"]" '
+            $0 == n { found = 1; next }
+            /^\[/   { found = 0 }
+            found && /^Path=/ { sub(/^Path=/, ""); print; exit }' \
+            /etc/flatpak/installations.d/*.conf 2>/dev/null)"
+        [ -n "$base" ] || { echo "Installation Flatpak inconnue : $name" >&2; exit 1; }
+        ;;
+esac
+keyring="$base/repo/flathub.trustedkeys.gpg"
+
+if ! flatpak remotes "$target" --columns=name | grep -qx flathub; then
+    flatpak remote-add "$target" flathub "$repo_file"
+fi
+if [ ! -s "$keyring" ]; then
+    key="$(mktemp)"
+    trap 'rm -f "$key"' EXIT
+    sed -n 's/^GPGKey=//p' "$repo_file" | base64 -d > "$key"
+    if flatpak remote-modify "$target" --gpg-import="$key" flathub; then
+        echo "Clé de signature Flathub importée."
+    else
+        # Dans le chroot de construction de l'ISO, l'import par GnuPG échoue
+        # (« GnuPG: General error »). Le trousseau d'un dépôt OSTree n'est
+        # que la clé publique OpenPGP binaire, déjà contenue dans le fichier
+        # .flatpakrepo : l'écrire directement.
+        install -m 0644 "$key" "$keyring"
+        echo "Clé de signature Flathub écrite directement dans $keyring."
+    fi
+fi
+[ -s "$keyring" ] || { echo "Clé Flathub absente de $keyring" >&2; exit 1; }

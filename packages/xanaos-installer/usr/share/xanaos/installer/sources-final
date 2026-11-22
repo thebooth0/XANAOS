@@ -1,0 +1,28 @@
+#!/bin/sh
+# Sources APT définitives du système installé (format deb822).
+# trixie-backports est présent mais n'est utilisé que sur demande explicite
+# (-t trixie-backports) : priorité 100, inférieure à la base Debian.
+set -e
+. /usr/share/xanaos/installer/common.sh
+CHROOT="$(target_root)"
+rm -rf "$CHROOT/etc/apt/xanaos-sources.disabled"
+rm -f "$CHROOT/etc/apt/sources.list"
+cat > "$CHROOT/etc/apt/sources.list.d/debian.sources" <<'SRC'
+Types: deb
+URIs: http://deb.debian.org/debian
+Suites: trixie trixie-updates trixie-backports
+Components: main contrib non-free non-free-firmware
+Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
+
+Types: deb
+URIs: http://security.debian.org/debian-security
+Suites: trixie-security
+Components: main contrib non-free non-free-firmware
+Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
+SRC
+# Dépôt XanaOS (paquets xanaos-*) s'il a été configuré à la construction.
+if [ -f "$CHROOT/etc/xanaos/repo.sources" ]; then
+    cp "$CHROOT/etc/xanaos/repo.sources" "$CHROOT/etc/apt/sources.list.d/xanaos.sources"
+fi
+# Mise à jour des index si le réseau est disponible ; sinon au premier apt.
+in_target apt-get update -o Acquire::Languages=none || true

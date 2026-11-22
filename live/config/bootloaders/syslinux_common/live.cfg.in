@@ -1,0 +1,12 @@
+label live-@FLAVOUR@
+	menu label ^XanaOS Live (@FLAVOUR@)
+	menu default
+	linux @LINUX@
+	initrd @INITRD@
+	append @APPEND_LIVE@
+
+label live-@FLAVOUR@-failsafe
+	menu label XanaOS Live (@FLAVOUR@ mode sans échec)
+	linux @LINUX@
+	initrd @INITRD@
+	append @APPEND_LIVE_FAILSAFE@

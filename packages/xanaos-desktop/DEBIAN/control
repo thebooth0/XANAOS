@@ -1,0 +1,18 @@
+Package: xanaos-desktop
+Priority: optional
+Section: misc
+Maintainer: XanaOS <xanaos@localhost>
+Architecture: all
+Depends: xanaos-branding (= @VERSION@), kde-plasma-desktop, plasma-workspace, kwin-wayland, sddm, plasma-widgets-addons, plasma-nm, plasma-pa, powerdevil, bluedevil, kscreen, kdeconnect, plasma-systemmonitor, plasma-browser-integration, xdg-desktop-portal-kde, kde-config-gtk-style, konsole, dolphin, kdialog, qdbus-qt6, kpackagetool6, firefox-esr, xdg-user-dirs, fastfetch, curl, git, libarchive-tools, ca-certificates
+Recommends: xanaos-media, xanaos-tuning, ark, gwenview, okular, kde-spectacle, kdegraphics-thumbnailers, plasma-firewall, plasma-thunderbolt, fonts-noto-color-emoji, btop, htop, keepassxc, nextcloud-desktop, thunderbird, vlc, qbittorrent, gedit, remmina, simple-scan, sane-airscan, ipp-usb, cups, printer-driver-all, playerctl, easyeffects, lsp-plugins, sshfs, wget, unzip, nano, traceroute, podman, libinput-tools, fonts-wqy-zenhei, tesseract-ocr-eng, tesseract-ocr-fra
+Suggests: wireshark, tcpdump, nmap, clamav, rkhunter, lynis, torbrowser-launcher, gum
+Description: bureau KDE Plasma de XanaOS
+ Configuration par défaut du bureau XanaOS sur Debian 13 :
+  - réglages Plasma, KWin, KRunner et raccourcis (/etc/xdg, /etc/skel) ;
+  - Firefox ESR avec politiques d'entreprise et extensions intégrées ;
+  - configuration de compte au premier démarrage (fond XANA, médias) ;
+  - proposition facultative de télécharger l'assistant XANA ;
+  - téléchargements complémentaires (xanaos-online-setup).
+ .
+ Les applications sont en Recommends : elles peuvent être retirées sans
+ désinstaller la configuration XanaOS.

@@ -1,0 +1,19 @@
+Package: xanaos-tuning
+Priority: optional
+Section: admin
+Maintainer: XanaOS <xanaos@localhost>
+Architecture: all
+Depends: systemd-zram-generator, power-profiles-daemon, util-linux, procps, pciutils, grub-common
+Recommends: rt-tests, stress-ng, fio, sysstat, mesa-utils, vulkan-tools, lm-sensors, nvtop, mokutil
+Description: réglages de latence et de performance de XanaOS
+ Réglages bas niveau documentés et réversibles, chacun dans son propre
+ fichier commenté :
+  - zram (zstd, 50 % de la RAM, 16 Gio max) et vm.swappiness adapté ;
+  - limites d'écriture différée 5 %/10 % ;
+  - vm.max_map_count élevé pour Proton ;
+  - ordonnanceur d'E/S par type de disque (NVMe, SSD SATA, HDD) ;
+  - préemption complète (preempt=full) ;
+  - entrées GRUB stables « XanaOS » et « XanaOS — secours » sur le noyau
+    Debian ;
+  - profil PipeWire faible latence facultatif ;
+  - outil de diagnostic xanaos-diag.

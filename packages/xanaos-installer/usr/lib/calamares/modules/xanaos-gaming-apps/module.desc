@@ -1,0 +1,8 @@
+---
+type:       "job"
+name:       "xanaos-gaming-apps"
+interface:  "python"
+script:     "main.py"
+# Plusieurs Gio à télécharger : poids élevé pour que la barre de
+# progression avance réellement pendant cette étape (1 par défaut).
+weight:     30

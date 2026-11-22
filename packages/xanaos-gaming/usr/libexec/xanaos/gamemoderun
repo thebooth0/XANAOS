@@ -1,0 +1,11 @@
+#!/bin/sh
+# gamemoderun pour XanaOS. Debian 13 ne livre pas ce script de GameMode
+# (paquet gamemode 1.8.2-2 : démon et bibliothèques seulement). Même
+# principe que l'original : précharger libgamemodeauto, qui enregistre le
+# programme auprès de gamemoded au démarrage et le désenregistre à la fin.
+# Installé en /usr/bin/gamemoderun (lien) seulement si aucun n'existe.
+# Les Flatpak (Steam, Heroic) ont leur propre gamemoderun dans le runtime.
+[ "$#" -gt 0 ] || { echo "Usage : gamemoderun commande [arguments…]" >&2; exit 2; }
+LD_PRELOAD="libgamemodeauto.so.0${LD_PRELOAD:+:$LD_PRELOAD}"
+export LD_PRELOAD
+exec "$@"

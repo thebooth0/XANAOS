@@ -1,0 +1,9 @@
+/etc/default/grub.d/60-xanaos-boot.cfg
+/etc/default/grub.d/61-xanaos-preempt.cfg
+/etc/grub.d/09_xanaos_debian
+/etc/sysctl.d/60-xanaos-zram.conf
+/etc/sysctl.d/61-xanaos-writeback.conf
+/etc/sysctl.d/62-xanaos-gaming.conf
+/etc/systemd/zram-generator.conf
+/etc/udev/rules.d/60-xanaos-ioscheduler.rules
+/etc/xanaos/boot.conf

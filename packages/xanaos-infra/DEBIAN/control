@@ -1,0 +1,12 @@
+Package: xanaos-infra
+Priority: optional
+Section: admin
+Maintainer: XanaOS <xanaos@localhost>
+Architecture: all
+Depends: podman, buildah, skopeo, ansible, git, gnupg, curl, jq, ca-certificates, libvirt-daemon-system, libvirt-clients, qemu-system-x86, qemu-utils, ovmf, swtpm, swtpm-tools, virt-manager, virt-viewer, dnsmasq-base
+Recommends: distrobox, openssh-client, rsync, nmap, wireshark, tcpdump
+Description: outils d'infrastructure de XanaOS (optionnel)
+ Outils d'administration et de virtualisation depuis Debian : Podman,
+ Ansible, libvirt/QEMU/OVMF, virt-manager. La commande xanaos-infra-setup
+ ajoute les dépôts officiels des éditeurs (clés vérifiées par empreinte)
+ pour Docker CE, OpenTofu et kubectl.

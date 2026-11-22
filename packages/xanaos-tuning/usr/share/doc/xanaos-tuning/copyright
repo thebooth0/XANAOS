@@ -1,0 +1,12 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: XanaOS
+
+Files: *
+Copyright: XanaOS contributors
+License: AGPL-3.0-or-later
+ Voir /usr/share/doc/xanaos/LICENSE.md.
+
+Files: files/grub.d/09_xanaos_debian
+Copyright: XanaOS contributors, d'après /etc/grub.d/10_linux (Free Software Foundation)
+License: GPL-3.0-or-later
+ Voir /usr/share/common-licenses/GPL-3.

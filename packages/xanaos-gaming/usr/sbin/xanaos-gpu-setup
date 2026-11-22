@@ -1,0 +1,181 @@
+#!/usr/bin/env bash
+# xanaos-gpu-setup — choix et installation du pilote graphique sur XanaOS.
+#
+#   --detect          affiche les GPU et le pilote recommandé (sans rien changer)
+#   --needs-driver    code 0 + résumé si un pilote NVIDIA est recommandé mais absent
+#   --install         installe le pilote NVIDIA recommandé (root, réseau)
+#   --mesa-backports  installe Mesa depuis trixie-backports (AMD/Intel, root)
+#   --mesa-stable     revient au Mesa de Debian 13 (root)
+#   --branch open|proprietary  force la famille de pilote NVIDIA
+#   --pause           attend Entrée avant de quitter (fenêtre Konsole)
+#
+# Règles (vérifiées le 19/11/2026) :
+#   Turing et plus récents (ID PCI ≥ 0x1E00) → nvidia-open, dépôt officiel
+#     NVIDIA « debian13 » (branches 590 et suivantes), DKMS.
+#   Maxwell, Pascal, Volta (0x1340–0x1DFF) → nvidia-driver 550 de Debian
+#     (non-free) : le dépôt NVIDIA debian13 ne propose plus ces GPU (la
+#     branche 580 était la dernière à les gérer).
+#   Kepler et plus anciens (< 0x1340) → aucun pilote propriétaire maintenu
+#     dans Debian 13 (branche 470 absente) : nouveau est conservé.
+# L'identifiant PCI est une heuristique fiable pour les GeForce/Quadro grand
+# public ; --branch permet de la contourner.
+set -Eeuo pipefail
+
+NVIDIA_REPO='https://developer.download.nvidia.com/compute/cuda/repos/debian13/x86_64'
+KEYRING_DEB='cuda-keyring_1.1-1_all.deb'
+KEYRING_SHA256='d0d4ef986a44400f9db33c600ef33a985175e7cc63d805a10e1839c7a1e78f5f'
+SHARE=/usr/share/xanaos/gaming
+LOG=/var/log/xanaos-gpu-setup.log
+
+action='' branch_override='' pause=false
+while (($#)); do
+    case "$1" in
+        --detect|--needs-driver|--install|--mesa-backports|--mesa-stable) action="$1" ;;
+        --branch) branch_override="${2:?}"; shift ;;
+        --pause) pause=true ;;
+        -h|--help) sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        *) echo "Option inconnue : $1" >&2; exit 2 ;;
+    esac
+    shift
+done
+[[ -n "$action" ]] || action=--detect
+finish() { local rc=$?; if $pause; then read -rp 'Appuyez sur Entrée pour fermer…' _ || true; fi; exit $rc; }
+trap finish EXIT
+
+# --- Détection -------------------------------------------------------------
+nvidia_ids=()
+other_gpus=()
+for dev in /sys/bus/pci/devices/*; do
+    class="$(cat "$dev/class" 2>/dev/null)"
+    [[ "$class" == 0x03* ]] || continue
+    vendor="$(cat "$dev/vendor")"; device="$(cat "$dev/device")"
+    if [[ "$vendor" == 0x10de ]]; then nvidia_ids+=("$device")
+    else other_gpus+=("$vendor:$device"); fi
+done
+
+classify() { # id PCI → open | proprietary | unsupported
+    local id=$(( $1 ))
+    if (( id >= 0x1E00 )); then echo open
+    elif (( id >= 0x1340 )); then echo proprietary
+    else echo unsupported; fi
+}
+family=''
+for id in "${nvidia_ids[@]}"; do
+    f="$(classify "$id")"
+    # Plusieurs cartes : la plus ancienne impose la famille.
+    case "$family:$f" in
+        :*|open:proprietary|open:unsupported|proprietary:unsupported) family="$f" ;;
+    esac
+done
+[[ -z "$branch_override" ]] || family="$branch_override"
+
+driver_loaded() { [[ -r /proc/driver/nvidia/version ]]; }
+driver_installed() { dpkg-query -W -f '${Status}' nvidia-kernel-open-dkms nvidia-kernel-dkms 2>/dev/null | grep -q 'install ok installed'; }
+describe() {
+    case "$1" in
+        open) echo 'GPU NVIDIA Turing ou plus récent : pilote nvidia-open (dépôt officiel NVIDIA, DKMS).' ;;
+        proprietary) echo 'GPU NVIDIA Maxwell/Pascal/Volta : pilote propriétaire nvidia-driver 550 de Debian (DKMS).' ;;
+        unsupported) echo 'GPU NVIDIA Kepler ou plus ancien : aucun pilote propriétaire maintenu dans Debian 13, nouveau est conservé.' ;;
+    esac
+}
+
+case "$action" in
+--detect)
+    for id in "${nvidia_ids[@]}"; do echo "NVIDIA 10de:${id#0x} → $(classify "$id")"; done
+    for g in "${other_gpus[@]}"; do echo "Autre GPU $g → Mesa (Debian)"; done
+    ((${#nvidia_ids[@]} + ${#other_gpus[@]})) || echo 'Aucun GPU PCI détecté.'
+    [[ -n "$family" ]] && describe "$family"
+    driver_loaded && echo "Pilote NVIDIA chargé : $(sed -n '1s/.*Kernel Module *//p' /proc/driver/nvidia/version)"
+    exit 0 ;;
+--needs-driver)
+    [[ -n "$family" && "$family" != unsupported ]] || exit 1
+    driver_loaded && exit 1
+    driver_installed && exit 1
+    describe "$family"
+    exit 0 ;;
+esac
+
+[[ $EUID -eq 0 ]] || { echo 'Cette action doit être exécutée en root (sudo).' >&2; exit 1; }
+exec > >(tee -a "$LOG") 2>&1
+export DEBIAN_FRONTEND=noninteractive
+echo "==> xanaos-gpu-setup $action ($(date -Is))"
+
+headers_for_installed_kernels() {
+    local k v pkgs=()
+    for k in /boot/vmlinuz-*; do
+        v="${k#/boot/vmlinuz-}"
+        if dpkg-query -W "linux-image-$v" >/dev/null 2>&1 && apt-cache show "linux-headers-$v" >/dev/null 2>&1; then
+            pkgs+=("linux-headers-$v")
+        fi
+    done
+    pkgs+=(linux-headers-amd64)
+    printf '%s\n' "${pkgs[@]}"
+}
+
+configure_nvidia() {
+    install -Dm644 "$SHARE/nvidia-modprobe.conf" /etc/modprobe.d/xanaos-nvidia.conf
+    for unit in nvidia-suspend nvidia-hibernate nvidia-resume nvidia-suspend-then-hibernate; do
+        systemctl list-unit-files "$unit.service" >/dev/null 2>&1 && systemctl enable "$unit.service" 2>/dev/null || true
+    done
+    # Les Flatpaks (Steam) ont besoin de l'extension GL NVIDIA de la même
+    # version que le pilote : elle sera téléchargée au prochain démarrage,
+    # une fois le module chargé.
+    install -d /var/lib/xanaos && touch /var/lib/xanaos/flatpak-gl-update-pending
+    systemctl enable xanaos-flatpak-gl-update.service 2>/dev/null || true
+    update-initramfs -u -k all
+    if command -v mokutil >/dev/null 2>&1 && mokutil --sb-state 2>/dev/null | grep -qi 'enabled'; then
+        echo
+        echo '*** Secure Boot est actif : le module DKMS est signé avec la clé MOK locale.'
+        echo "*** Inscrire la clé une fois : sudo mokutil --import /var/lib/dkms/mok.pub"
+        echo '*** puis, au redémarrage, choisir « Enroll MOK » dans l’écran bleu MokManager.'
+    fi
+}
+
+case "$action" in
+--install)
+    case "$family" in
+        '') echo 'Aucun GPU NVIDIA détecté : rien à installer (Mesa Debian suffit).'; exit 0 ;;
+        unsupported) describe unsupported; exit 1 ;;
+        open)
+            tmp="$(mktemp -d)"
+            curl --fail --location --retry 3 -o "$tmp/$KEYRING_DEB" "$NVIDIA_REPO/$KEYRING_DEB"
+            echo "$KEYRING_SHA256  $tmp/$KEYRING_DEB" | sha256sum --check
+            dpkg -i "$tmp/$KEYRING_DEB"
+            rm -rf -- "$tmp"
+            apt-get update
+            mapfile -t headers < <(headers_for_installed_kernels)
+            pins=()
+            [[ -z "${XANAOS_NVIDIA_BRANCH:-}" ]] || pins=("nvidia-driver-pinning-$XANAOS_NVIDIA_BRANCH")
+            apt-get install -y "${pins[@]}" "${headers[@]}" dkms nvidia-open
+            ;;
+        proprietary)
+            if ! apt-cache policy nvidia-driver | grep -q 'Candidate: 5'; then
+                echo 'nvidia-driver introuvable : activer les sections contrib et non-free de Debian.' >&2
+                exit 1
+            fi
+            mapfile -t headers < <(headers_for_installed_kernels)
+            apt-get install -y "${headers[@]}" dkms nvidia-kernel-dkms nvidia-driver firmware-misc-nonfree
+            ;;
+        *) echo "Famille inconnue : $family" >&2; exit 2 ;;
+    esac
+    configure_nvidia
+    echo '==> Pilote installé. Redémarrez pour l’utiliser. Entrée de secours GRUB : « XanaOS — secours ».'
+    ;;
+--mesa-backports)
+    # Le Mesa des Flatpaks (Steam) vient du runtime Flatpak, pas de l'hôte :
+    # ce choix concerne le bureau et les jeux natifs.
+    apt-get update
+    apt-get install -y -t trixie-backports mesa-vulkan-drivers libgl1-mesa-dri \
+        libglx-mesa0 libegl-mesa0 libgbm1 mesa-va-drivers
+    echo '==> Mesa backports installé. Retour : sudo xanaos-gpu-setup --mesa-stable'
+    ;;
+--mesa-stable)
+    apt-get update
+    pkgs=()
+    for p in mesa-vulkan-drivers libgl1-mesa-dri libglx-mesa0 libegl-mesa0 libgbm1 mesa-va-drivers \
+             mesa-libgallium libdrm2 libdrm-amdgpu1 libdrm-intel1; do
+        dpkg-query -W "$p" >/dev/null 2>&1 && pkgs+=("$p/trixie")
+    done
+    apt-get install -y --allow-downgrades "${pkgs[@]}"
+    ;;
+esac

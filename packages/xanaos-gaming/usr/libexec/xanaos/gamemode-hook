@@ -1,0 +1,17 @@
+#!/bin/sh
+# Appelé par GameMode (/etc/gamemode.ini, [custom]) avec le compte de
+# l'utilisateur, au début du premier jeu (start) et à la fin du dernier (end).
+#   1. gamemode-power : power-profiles-daemon en « performance », puis restauré ;
+#   2. xanaos-mode : pause des applications choisies (rien par défaut,
+#      réglage PAUSE_PENDANT_UN_JEU de ~/.config/xanaos/mode-jeu.conf).
+# xanaos-mode est lancé en arrière-plan : GameMode exécute ses scripts de
+# façon synchrone, et xanaos-mode l'interroge (liste des jeux, pour ne
+# jamais mettre le jeu en pause) ; un appel direct les bloquerait l'un
+# l'autre jusqu'au délai d'expiration. xanaos-mode sérialise début et fin.
+case "$1" in
+    start) /usr/libexec/xanaos/gamemode-power start
+           setsid -f /usr/bin/xanaos-mode auto-debut >/dev/null 2>&1 < /dev/null || true ;;
+    end)   setsid -f /usr/bin/xanaos-mode auto-fin >/dev/null 2>&1 < /dev/null || true
+           /usr/libexec/xanaos/gamemode-power end ;;
+esac
+exit 0

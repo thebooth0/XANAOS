@@ -1,0 +1,240 @@
+#!/usr/bin/env bash
+# xanaos-mode — mode jeu et mode bureau de XanaOS (par compte utilisateur).
+#
+#   xanaos-mode jeu        profil « performance », pause des applications
+#                          choisies, bascule sur l'activité « Jeu »
+#   xanaos-mode bureau     reprise des applications, profil d'énergie
+#                          précédent, retour sur l'activité « Travail »
+#   xanaos-mode basculer   l'un ou l'autre (bouton « Mode jeu »)
+#   xanaos-mode etat       mode actuel et applications en pause
+#   xanaos-mode applications   applications ouvertes (identifiants à mettre
+#                          dans PAUSE_APPLICATIONS)
+#   xanaos-mode activites  crée les activités Plasma « Travail » et « Jeu »
+#
+# Réglages : ~/.config/xanaos/mode-jeu.conf (interface : « Jeux XanaOS »).
+# Mettre en pause = geler l'unité systemd de l'application (systemctl --user
+# freeze) : elle ne consomme plus de processeur, mais ne fait plus rien du
+# tout (un appel Discord coupe, un téléchargement s'arrête). Rien n'est mis
+# en pause par défaut. Les lanceurs de jeux et l'unité qui contient un jeu
+# enregistré auprès de GameMode ne sont jamais mis en pause.
+set -Eeuo pipefail
+
+conf="${XDG_CONFIG_HOME:-$HOME/.config}/xanaos/mode-jeu.conf"
+state="${XDG_RUNTIME_DIR:-/tmp}/xanaos-mode"
+
+# Valeurs par défaut (surchargées par le fichier de réglages).
+PAUSE_APPLICATIONS=""          # identifiants séparés par des espaces
+PAUSE_PENDANT_UN_JEU="oui"     # mode jeu automatique quand GameMode démarre un jeu
+PROFIL_PERFORMANCE="oui"       # power-profiles-daemon en « performance » en mode jeu manuel
+BASCULER_ACTIVITE="oui"        # activité « Jeu » en mode jeu manuel
+ACTIVITE_JEU="Jeu"
+ACTIVITE_TRAVAIL="Travail"
+# shellcheck disable=SC1090
+[[ -r "$conf" ]] && . "$conf"
+
+# Jamais en pause : lanceurs (le jeu tourne souvent dans leur unité) et
+# composants du bureau.
+PROTEGES="com.valvesoftware.Steam steam com.heroicgameslauncher.hgl heroic
+net.lutris.Lutris lutris com.vysp3r.ProtonPlus org.kde.plasmashell
+org.kde.kwin org.kde.xwaylandvideobridge xanaos-firstboot xanaos-mode"
+
+mkdir -p "$state"
+
+notify() {
+    gdbus call --session --dest org.freedesktop.Notifications \
+        --object-path /org/freedesktop/Notifications \
+        --method org.freedesktop.Notifications.Notify \
+        'XanaOS' 0 'input-gaming' "$1" "$2" '[]' '{}' 4000 >/dev/null 2>&1 || true
+}
+
+# Identifiant d'application d'une unité Plasma :
+#   app-firefox@<id>.service                        → firefox
+#   app-flatpak-com.discordapp.Discord-1234.scope   → com.discordapp.Discord
+#   app-org.kde.discover.notifier@autostart.service → org.kde.discover.notifier
+app_id() {
+    local u="$1"
+    u="$(systemd-escape --unescape -- "${u#app-}")"
+    u="${u#flatpak-}"
+    case "$u" in
+        *@*) u="${u%%@*}" ;;
+        *.scope) u="${u%.scope}"; u="${u%-[0-9]*}" ;;
+        *.service) u="${u%.service}" ;;
+    esac
+    printf '%s\n' "$u"
+}
+
+running_app_units() {
+    systemctl --user list-units --type=service,scope --state=running \
+        --plain --no-legend 'app-*' 2>/dev/null | awk '{print $1}'
+}
+
+# Unités qui contiennent un jeu enregistré auprès de GameMode.
+game_units() {
+    local pid
+    gdbus call --session --dest com.feralinteractive.GameMode \
+        --object-path /com/feralinteractive/GameMode \
+        --method com.feralinteractive.GameMode.ListGames 2>/dev/null |
+        { grep -oE '\(([0-9]+),' || true; } | tr -dc '0-9\n' | while read -r pid; do
+            [[ -r "/proc/$pid/cgroup" ]] || continue
+            sed -n 's|^0::.*/\([^/]*\.\(service\|scope\)\)$|\1|p' "/proc/$pid/cgroup"
+        done
+}
+
+in_list() { # mot, liste
+    local w
+    for w in $2; do [[ "$w" == "$1" ]] && return 0; done
+    return 1
+}
+
+pause_apps() {
+    local u id games frozen=()
+    [[ -n "$PAUSE_APPLICATIONS" ]] || return 0
+    games="$(game_units | tr '\n' ' ')"
+    while read -r u; do
+        [[ -n "$u" ]] || continue
+        id="$(app_id "$u")"
+        in_list "$id" "$PAUSE_APPLICATIONS" || continue
+        in_list "$id" "$PROTEGES" && continue
+        in_list "$u" "$games" && continue
+        if systemctl --user freeze "$u" 2>/dev/null; then
+            frozen+=("$u")
+            echo "$u" >> "$state/en-pause"
+        fi
+    done < <(running_app_units)
+    [[ ${#frozen[@]} -eq 0 ]] || echo "En pause : ${frozen[*]}"
+}
+
+resume_apps() {
+    local u
+    [[ -s "$state/en-pause" ]] || return 0
+    while read -r u; do
+        systemctl --user thaw "$u" 2>/dev/null || true
+    done < "$state/en-pause"
+    rm -f "$state/en-pause"
+}
+
+activity_id() { # nom → identifiant
+    local id
+    command -v qdbus6 >/dev/null 2>&1 || return 1
+    for id in $(qdbus6 org.kde.ActivityManager /ActivityManager/Activities ListActivities 2>/dev/null); do
+        if [[ "$(qdbus6 org.kde.ActivityManager /ActivityManager/Activities ActivityName "$id")" == "$1" ]]; then
+            printf '%s\n' "$id"; return 0
+        fi
+    done
+    return 1
+}
+
+switch_activity() { # nom
+    local id current
+    [[ "$BASCULER_ACTIVITE" == oui ]] || return 0
+    id="$(activity_id "$1")" || return 0
+    current="$(qdbus6 org.kde.ActivityManager /ActivityManager/Activities CurrentActivity 2>/dev/null || true)"
+    [[ "$id" == "$current" ]] || \
+        qdbus6 org.kde.ActivityManager /ActivityManager/Activities SetCurrentActivity "$id" >/dev/null 2>&1 || true
+}
+
+current_mode() { cat "$state/mode" 2>/dev/null || echo bureau; }
+
+enter_game() { # origine : manuel | auto | activite
+    local origin="$1"
+    if [[ "$(current_mode)" == jeu ]]; then
+        echo "Déjà en mode jeu ($(cat "$state/origine" 2>/dev/null))."
+        return 0
+    fi
+    echo jeu > "$state/mode"; echo "$origin" > "$state/origine"
+    # En mode automatique, GameMode règle déjà le profil (gamemode-power).
+    if [[ "$origin" != auto && "$PROFIL_PERFORMANCE" == oui ]] && command -v powerprofilesctl >/dev/null 2>&1; then
+        powerprofilesctl get > "$state/profil" 2>/dev/null || true
+        powerprofilesctl set performance 2>/dev/null || true
+    fi
+    pause_apps
+    # Pas de changement d'activité en automatique : la fenêtre du jeu
+    # resterait sur l'activité de départ.
+    if [[ "$origin" == manuel ]]; then switch_activity "$ACTIVITE_JEU"; fi
+    if [[ "$origin" != auto ]]; then
+        local paused=0
+        [[ -s "$state/en-pause" ]] && paused="$(wc -l < "$state/en-pause")"
+        notify 'Mode jeu' "Profil performance ; $paused application(s) en pause."
+    fi
+    return 0
+}
+
+leave_game() { # origine
+    local origin="$1" started
+    started="$(cat "$state/origine" 2>/dev/null || true)"
+    [[ "$(current_mode)" == jeu ]] || { echo "Déjà en mode bureau."; return 0; }
+    # La fin d'un jeu ne quitte pas un mode jeu demandé à la main.
+    if [[ "$origin" == auto && "$started" != auto ]]; then return 0; fi
+    resume_apps
+    if [[ -s "$state/profil" ]]; then
+        powerprofilesctl set "$(cat "$state/profil")" 2>/dev/null || true
+        rm -f "$state/profil"
+    fi
+    echo bureau > "$state/mode"; rm -f "$state/origine"
+    if [[ "$origin" == manuel ]]; then switch_activity "$ACTIVITE_TRAVAIL"; fi
+    [[ "$origin" == auto ]] || notify 'Mode bureau' 'Applications reprises, profil d’énergie restauré.'
+    return 0
+}
+
+create_activities() {
+    local current id
+    command -v qdbus6 >/dev/null 2>&1 || { echo "qdbus6 absent" >&2; return 1; }
+    current="$(qdbus6 org.kde.ActivityManager /ActivityManager/Activities CurrentActivity)"
+    if ! activity_id "$ACTIVITE_TRAVAIL" >/dev/null; then
+        qdbus6 org.kde.ActivityManager /ActivityManager/Activities SetActivityName "$current" "$ACTIVITE_TRAVAIL"
+        qdbus6 org.kde.ActivityManager /ActivityManager/Activities SetActivityIcon "$current" 'applications-office'
+    fi
+    if ! activity_id "$ACTIVITE_JEU" >/dev/null; then
+        id="$(qdbus6 org.kde.ActivityManager /ActivityManager/Activities AddActivity "$ACTIVITE_JEU")"
+        qdbus6 org.kde.ActivityManager /ActivityManager/Activities SetActivityIcon "$id" 'input-gaming'
+    fi
+    echo "Activités : $ACTIVITE_TRAVAIL, $ACTIVITE_JEU (Meta+Tab pour passer de l'une à l'autre)."
+}
+
+# Suit le changement d'activité (service utilisateur xanaos-mode-activites) :
+# arriver sur « Jeu » = mode jeu, la quitter = mode bureau.
+watch_activities() {
+    local line id name previous=''
+    dbus-monitor --session \
+        "type='signal',interface='org.kde.ActivityManager.Activities',member='CurrentActivityChanged'" |
+    while read -r line; do
+        [[ "$line" == *'string "'* ]] || continue
+        id="${line#*string \"}"; id="${id%\"*}"
+        name="$(qdbus6 org.kde.ActivityManager /ActivityManager/Activities ActivityName "$id" 2>/dev/null || true)"
+        if [[ "$name" == "$ACTIVITE_JEU" ]]; then
+            [[ "$(current_mode)" == jeu ]] || enter_game activite
+        elif [[ "$previous" == "$ACTIVITE_JEU" ]]; then
+            [[ "$(cat "$state/origine" 2>/dev/null)" == auto ]] || leave_game activite
+        fi
+        previous="$name"
+        # Relire les réglages modifiés entre-temps.
+        # shellcheck disable=SC1090
+        [[ -r "$conf" ]] && . "$conf"
+    done
+}
+
+# Une seule transition à la fois (début et fin d'un jeu très court, double
+# clic sur le bouton…).
+case "${1:-etat}" in
+    jeu|bureau|basculer|auto-debut|auto-fin)
+        exec 9> "$state/verrou"
+        flock 9 ;;
+esac
+
+case "${1:-etat}" in
+    jeu) enter_game manuel ;;
+    bureau) leave_game manuel ;;
+    basculer) if [[ "$(current_mode)" == jeu ]]; then leave_game manuel; else enter_game manuel; fi ;;
+    auto-debut) if [[ "$PAUSE_PENDANT_UN_JEU" == oui ]]; then enter_game auto; fi ;;
+    auto-fin) leave_game auto ;;
+    suivre-activites) watch_activities ;;
+    activites) create_activities ;;
+    applications)
+        while read -r u; do printf '%-40s %s\n' "$(app_id "$u")" "$u"; done < <(running_app_units) ;;
+    etat)
+        echo "Mode : $(current_mode) (origine : $(cat "$state/origine" 2>/dev/null || echo -))"
+        echo "Applications à mettre en pause : ${PAUSE_APPLICATIONS:-aucune}"
+        if [[ -s "$state/en-pause" ]]; then echo "En pause :"; sed 's/^/  /' "$state/en-pause"; fi ;;
+    -h|--help|aide) sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//' ;;
+    *) echo "Commande inconnue : $1 (voir xanaos-mode aide)" >&2; exit 2 ;;
+esac

@@ -1,0 +1,13 @@
+#!/bin/sh
+# Ouvre l'installateur à la première session Live (une fois par démarrage).
+[ -d /run/live/medium ] || exit 0
+[ -e "/run/user/$(id -u)/xanaos-welcome-shown" ] && exit 0
+touch "/run/user/$(id -u)/xanaos-welcome-shown"
+# Session Live : pas de verrouillage automatique de l'écran (le mot de passe
+# « live » n'est pas connu de l'utilisateur).
+kwriteconfig6 --file kscreenlockerrc --group Daemon --key Autolock false 2>/dev/null || true
+# Raccourci visible même si l'utilisateur ferme l'installateur.
+desktop="$(xdg-user-dir DESKTOP 2>/dev/null || echo "$HOME/Desktop")"
+install -Dm755 /usr/share/applications/xanaos-installer.desktop "$desktop/xanaos-installer.desktop"
+sleep 3
+exec /usr/bin/xanaos-installer

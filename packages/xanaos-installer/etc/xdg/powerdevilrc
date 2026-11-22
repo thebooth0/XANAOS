@@ -1,0 +1,24 @@
+# Session Live (paquet xanaos-installer, retiré du système installé) : pas de
+# mise en veille automatique, ni à la fermeture du couvercle, pendant
+# l'installation. L'écran peut s'éteindre, sans verrouillage.
+# Doublé par un inhibiteur logind autour de Calamares (xanaos-installer).
+[AC][SuspendAndShutdown]
+AutoSuspendAction=0
+LidAction=0
+
+[Battery][SuspendAndShutdown]
+AutoSuspendAction=0
+LidAction=0
+
+[LowBattery][SuspendAndShutdown]
+AutoSuspendAction=0
+LidAction=0
+
+[AC][Display]
+LockBeforeTurnOffDisplay=false
+
+[Battery][Display]
+LockBeforeTurnOffDisplay=false
+
+[LowBattery][Display]
+LockBeforeTurnOffDisplay=false

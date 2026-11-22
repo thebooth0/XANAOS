@@ -1,0 +1,13 @@
+PRETTY_NAME="XanaOS 0.2 (Debian 13 trixie)"
+NAME="XanaOS"
+VERSION_ID="0.2"
+VERSION="0.2 (trixie)"
+VERSION_CODENAME=trixie
+DEBIAN_CODENAME=trixie
+ID=xanaos
+ID_LIKE=debian
+ANSI_COLOR="38;2;142;45;226"
+LOGO=xanaos
+HOME_URL="https://git.joycraft.fr/The_booth/XanaOS"
+SUPPORT_URL="https://git.joycraft.fr/The_booth/XanaOS/issues"
+BUG_REPORT_URL="https://git.joycraft.fr/The_booth/XanaOS/issues"

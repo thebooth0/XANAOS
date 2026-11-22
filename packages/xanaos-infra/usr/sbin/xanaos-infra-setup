@@ -1,0 +1,114 @@
+#!/usr/bin/env bash
+# xanaos-infra-setup — dépôts officiels des éditeurs pour les outils d'infra.
+#
+#   sudo xanaos-infra-setup [docker] [opentofu] [kubectl]   (défaut : les trois)
+#   options : --k8s-minor v1.34   --add-user <compte> (groupes libvirt)
+#
+# Chaque clé de dépôt est téléchargée en HTTPS puis comparée à une empreinte
+# figée (relevée le 19/11/2026) ; en cas de différence, rien n'est installé.
+# Les dépôts sont déclarés au format deb822 avec Signed-By limité à leur clé.
+# Podman, Ansible, libvirt et QEMU viennent de Debian (paquet xanaos-infra).
+set -Eeuo pipefail
+[[ $EUID -eq 0 ]] || { echo 'Exécuter avec sudo.' >&2; exit 1; }
+
+DOCKER_FPR=9DC858229FC7DD38854AE2D88D81803C0EBFCD88
+TOFU_FPRS='E3E6E43D84CB852EADB0051D0C0AF313E5FD9F80 F4AF70F66EAC4337EEECC97407D3DFCD4C61499F'
+K8S_FPR=DE15B14486CD377B9E876E1A234654DA9A296436
+k8s_minor=v1.34
+targets=() add_user=''
+while (($#)); do
+    case "$1" in
+        docker|opentofu|kubectl) targets+=("$1") ;;
+        --k8s-minor) k8s_minor="${2:?}"; shift ;;
+        --add-user) add_user="${2:?}"; shift ;;
+        -h|--help) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        *) echo "Argument inconnu : $1" >&2; exit 2 ;;
+    esac
+    shift
+done
+((${#targets[@]})) || targets=(docker opentofu kubectl)
+export DEBIAN_FRONTEND=noninteractive
+tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
+install -d -m 0755 /etc/apt/keyrings
+
+fetch_key() { # sortie, empreintes attendues, url...
+    local out="$1" expected="$2"; shift 2
+    local url i=0 fpr
+    : > "$tmp/key.all"
+    for url in "$@"; do
+        curl --fail --location --silent --show-error -o "$tmp/key.$i" "$url"
+        if grep -q 'BEGIN PGP PUBLIC KEY BLOCK' "$tmp/key.$i"; then
+            gpg --dearmor < "$tmp/key.$i" >> "$tmp/key.all"
+        else
+            cat "$tmp/key.$i" >> "$tmp/key.all"
+        fi
+        i=$((i + 1))
+    done
+    for fpr in $expected; do
+        gpg --show-keys --with-colons "$tmp/key.all" 2>/dev/null | grep -q "^fpr:::::::::$fpr:" || {
+            echo "Empreinte inattendue pour $out (attendu $fpr) : abandon." >&2; exit 1; }
+    done
+    install -m 0644 "$tmp/key.all" "/etc/apt/keyrings/$out"
+}
+
+for t in "${targets[@]}"; do
+    case "$t" in
+    docker)
+        fetch_key docker.gpg "$DOCKER_FPR" https://download.docker.com/linux/debian/gpg
+        cat > /etc/apt/sources.list.d/docker.sources <<SRC
+Types: deb
+URIs: https://download.docker.com/linux/debian
+Suites: trixie
+Components: stable
+Architectures: amd64
+Signed-By: /etc/apt/keyrings/docker.gpg
+SRC
+        ;;
+    opentofu)
+        fetch_key opentofu.gpg "$TOFU_FPRS" https://get.opentofu.org/opentofu.gpg \
+            https://packages.opentofu.org/opentofu/tofu/gpgkey
+        cat > /etc/apt/sources.list.d/opentofu.sources <<SRC
+Types: deb
+URIs: https://packages.opentofu.org/opentofu/tofu/any/
+Suites: any
+Components: main
+Architectures: amd64
+Signed-By: /etc/apt/keyrings/opentofu.gpg
+SRC
+        ;;
+    kubectl)
+        fetch_key kubernetes.gpg "$K8S_FPR" "https://pkgs.k8s.io/core:/stable:/$k8s_minor/deb/Release.key"
+        cat > /etc/apt/sources.list.d/kubernetes.sources <<SRC
+Types: deb
+URIs: https://pkgs.k8s.io/core:/stable:/$k8s_minor/deb/
+Suites: /
+Signed-By: /etc/apt/keyrings/kubernetes.gpg
+SRC
+        ;;
+    esac
+done
+
+apt-get update
+pkgs=()
+for t in "${targets[@]}"; do
+    case "$t" in
+        docker) pkgs+=(docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin) ;;
+        opentofu) pkgs+=(tofu) ;;
+        kubectl) pkgs+=(kubectl) ;;
+    esac
+done
+# kubectl existe aussi dans Debian (1.32) : préférer explicitement le dépôt
+# Kubernetes, dont la version est plus récente.
+apt-get install -y "${pkgs[@]}"
+
+if [[ -n "$add_user" ]]; then
+    usermod -aG libvirt "$add_user"
+    echo "==> $add_user ajouté au groupe libvirt (reconnexion nécessaire)."
+fi
+cat <<'MSG'
+==> Terminé.
+    Docker : l'appartenance au groupe « docker » équivaut à un accès root ; elle
+    n'est pas ajoutée automatiquement (sudo usermod -aG docker <compte>).
+    Docker règle la politique FORWARD d'iptables sur DROP : les VM libvirt en
+    pont (br0) peuvent perdre le réseau (voir docs/INFRA.md).
+MSG

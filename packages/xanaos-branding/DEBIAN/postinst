@@ -1,0 +1,30 @@
+#!/bin/sh
+set -e
+theme=code-lyoko-luks
+
+case "$1" in
+    configure)
+        # /etc/os-release doit être le lien de base-files vers
+        # /usr/lib/os-release. Certains outils de construction (debootstrap,
+        # live-build) le laissent sous forme de copie de la version Debian.
+        if [ -f /etc/os-release ] && [ ! -L /etc/os-release ] && \
+           cmp -s /etc/os-release /usr/lib/os-release.debian; then
+            ln -sfn ../usr/lib/os-release /etc/os-release
+        fi
+        # Sélectionner le thème Plymouth XanaOS. update-initramfs est différé
+        # par le déclencheur d'initramfs-tools lorsqu'il est appelé depuis dpkg.
+        if command -v plymouth-set-default-theme >/dev/null 2>&1; then
+            plymouth-set-default-theme "$theme" || true
+        fi
+        if command -v update-initramfs >/dev/null 2>&1; then
+            update-initramfs -u || true
+        fi
+        # Ne régénérer GRUB que sur un système installé (pas dans le chroot
+        # live-build, où /boot/grub/grub.cfg n'existe pas).
+        if [ -e /boot/grub/grub.cfg ] && command -v update-grub >/dev/null 2>&1; then
+            update-grub || true
+        fi
+        ;;
+esac
+
+exit 0

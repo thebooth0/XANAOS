@@ -1,0 +1,88 @@
+#!/usr/bin/env bash
+# xanaos-games-disk — dédie un disque (ou une partition) entier à /games.
+#
+#   sudo xanaos-games-disk /dev/sdX            LUKS2 + ext4, montage /games
+#   sudo xanaos-games-disk /dev/sdX --plain    ext4 sans chiffrement
+#   options : --mountpoint /chemin   --yes (pas de question)
+#
+# Le volume chiffré s'ouvre automatiquement au démarrage avec une clé stockée
+# dans /etc/cryptsetup-keys.d/ : cela n'est proposé que si la racine est
+# elle-même chiffrée (sinon la clé serait lisible sur un disque en clair).
+# TRIM : option « discard » dans /etc/crypttab, fstrim.timer hebdomadaire ;
+# pas de « discard » en continu dans fstab (coûteux sur SSD sans DRAM).
+# ATTENTION : toutes les données du périphérique sont effacées.
+set -Eeuo pipefail
+
+device='' plain=false yes=false mountpoint=/games name=games
+while (($#)); do
+    case "$1" in
+        --plain) plain=true ;;
+        --yes) yes=true ;;
+        --mountpoint) mountpoint="${2:?}"; shift ;;
+        -h|--help) sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        /dev/*) device="$1" ;;
+        *) echo "Argument inconnu : $1" >&2; exit 2 ;;
+    esac
+    shift
+done
+[[ $EUID -eq 0 ]] || { echo 'Exécuter avec sudo.' >&2; exit 1; }
+[[ -b "$device" ]] || { echo 'Indiquer un périphérique bloc, ex. /dev/sdb.' >&2; exit 2; }
+grep -q "[[:space:]]${mountpoint}[[:space:]]" /etc/fstab && { echo "$mountpoint est déjà dans /etc/fstab." >&2; exit 1; }
+
+# Refuser le disque système et tout périphérique en cours d'utilisation.
+root_disks="$(lsblk -nso PKNAME,NAME "$(findmnt -no SOURCE /)" 2>/dev/null | awk '{print $1; print $2}' | sort -u)"
+dev_name="$(basename "$(readlink -f "$device")")"
+if grep -qx "$dev_name" <<<"$root_disks"; then
+    echo "$device porte le système : refus." >&2; exit 1
+fi
+if lsblk -nro MOUNTPOINT "$device" | grep -q .; then
+    echo "$device (ou une de ses partitions) est monté : démonter d'abord." >&2; exit 1
+fi
+
+root_encrypted=false
+src="$(findmnt -no SOURCE /)"
+[[ "$(lsblk -nso TYPE "$src" 2>/dev/null)" == *crypt* ]] && root_encrypted=true
+if ! $plain && ! $root_encrypted; then
+    echo 'La racine n’est pas chiffrée : la clé du volume jeux serait lisible.' >&2
+    echo 'Relancer avec --plain (ext4 sans chiffrement) ou chiffrer le système.' >&2
+    exit 1
+fi
+
+lsblk -o NAME,SIZE,MODEL,FSTYPE,LABEL "$device"
+if ! $yes; then
+    read -rp "Effacer TOUTES les données de $device ? Taper EFFACER : " answer
+    [[ "$answer" == EFFACER ]] || { echo 'Annulé.'; exit 1; }
+fi
+
+target="$device"
+if [[ "$(lsblk -ndo TYPE "$device")" == disk ]]; then
+    wipefs -a "$device"
+    printf 'label: gpt\n,,L\n' | sfdisk --quiet "$device"
+    udevadm settle
+    target="$(lsblk -nrpo NAME,TYPE "$device" | awk '$2 == "part" {print $1; exit}')"
+fi
+
+if $plain; then
+    mkfs.ext4 -F -L games "$target"
+    fs_dev="UUID=$(blkid -s UUID -o value "$target")"
+else
+    install -d -m 0700 /etc/cryptsetup-keys.d
+    key=/etc/cryptsetup-keys.d/$name.key
+    [[ -e "$key" ]] || { dd if=/dev/urandom of="$key" bs=64 count=1 status=none; chmod 0400 "$key"; }
+    cryptsetup luksFormat --batch-mode --type luks2 "$target" "$key"
+    luks_uuid="$(cryptsetup luksUUID "$target")"
+    cryptsetup open --allow-discards --key-file "$key" "$target" "$name"
+    mkfs.ext4 -F -L games "/dev/mapper/$name"
+    printf '%s UUID=%s %s luks,discard,nofail\n' "$name" "$luks_uuid" "$key" >> /etc/crypttab
+    fs_dev="/dev/mapper/$name"
+fi
+install -d "$mountpoint"
+printf '%s %s ext4 defaults,nofail,x-systemd.device-timeout=10s 0 2\n' "$fs_dev" "$mountpoint" >> /etc/fstab
+systemctl daemon-reload
+mount "$mountpoint"
+# Bibliothèques partagées entre les comptes du groupe « users ».
+chgrp users "$mountpoint" && chmod 2775 "$mountpoint"
+if command -v flatpak >/dev/null && flatpak info --system com.valvesoftware.Steam >/dev/null 2>&1; then
+    flatpak override --system --filesystem="$mountpoint" com.valvesoftware.Steam
+fi
+echo "==> $mountpoint prêt. Dans Steam : Paramètres → Stockage → ajouter $mountpoint."

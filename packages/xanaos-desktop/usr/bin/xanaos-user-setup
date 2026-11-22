@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# Prépare le compte courant : dossiers XDG, guide, médias, disposition Plasma,
+# ajouts bash. Idempotent ; --force rejoue la copie des modèles.
+set -Eeuo pipefail
+
+[[ "$EUID" -ne 0 ]] || {
+    printf '%s\n' 'xanaos-user-setup doit être exécuté avec le compte utilisateur.' >&2
+    exit 1
+}
+
+force=false
+[[ "${1:-}" == '--force' ]] && force=true
+xanaos_share="${XANAOS_SHARE_DIR:-/usr/share/xanaos}"
+state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/xanaos"
+marker="$state_dir/user-setup-complete"
+config_dir="${XDG_CONFIG_HOME:-$HOME/.config}"
+data_dir="${XDG_DATA_HOME:-$HOME/.local/share}"
+is_live=false
+[[ -d /run/live/medium ]] && is_live=true
+
+install -d -m 0700 "$state_dir"
+install -d -m 0755 "$config_dir" "$data_dir/applications"
+
+command -v xdg-user-dirs-update >/dev/null 2>&1 && xdg-user-dirs-update
+xdg_dir() { # type, repli
+    local dir
+    dir="$(xdg-user-dir "$1" 2>/dev/null || true)"
+    [[ -n "$dir" && "$dir" != "$HOME" ]] || dir="$HOME/$2"
+    printf '%s\n' "$dir"
+}
+documents_dir="$(xdg_dir DOCUMENTS Documents)"
+install -d -m 0755 "$documents_dir"
+
+# Guide système accessible sans le dupliquer.
+guide_source='/usr/share/doc/xanaos/README.md'
+guide_link="$documents_dir/Guide XanaOS.md"
+if [[ -f "$guide_source" && ! -e "$guide_link" && ! -L "$guide_link" ]]; then
+    ln -s "$guide_source" "$guide_link"
+fi
+
+# Les AppImages peuvent être téléchargées plus tard par xanaos-online-setup :
+# les synchroniser à chaque passage.
+if [[ -d "$xanaos_share/appimages" ]] && \
+   compgen -G "$xanaos_share/appimages/*.AppImage" >/dev/null; then
+    install -d -m 0755 "$documents_dir/Appimages"
+    cp -a "$xanaos_share/appimages/." "$documents_dir/Appimages/"
+    find "$documents_dir/Appimages" -maxdepth 1 -type f -name '*.AppImage' -exec chmod 0755 {} +
+fi
+
+[[ -e "$marker" && "$force" == false ]] && exit 0
+
+# Médias (paquet xanaos-media, facultatif). Pas de copie dans le Live : la
+# session est en mémoire et les fichiers restent lisibles dans /usr/share.
+if [[ "$is_live" == false ]]; then
+    pictures_dir="$(xdg_dir PICTURES Images)"
+    videos_dir="$(xdg_dir VIDEOS Vidéos)"
+    if [[ -d "$xanaos_share/media/Images" ]]; then
+        install -d -m 0755 "$pictures_dir"
+        cp -an "$xanaos_share/media/Images/." "$pictures_dir/"
+    fi
+    if [[ -d "$xanaos_share/media/Live_Wallpaper" ]]; then
+        install -d -m 0755 "$videos_dir/Live_Wallpaper"
+        cp -an "$xanaos_share/media/Live_Wallpaper/." "$videos_dir/Live_Wallpaper/"
+    fi
+fi
+
+# Disposition Plasma : /etc/skel la fournit aux comptes créés par Calamares
+# ou live-config. Pour un compte plus ancien, ne l'imposer qu'avec --force.
+appletsrc="$config_dir/plasma-org.kde.plasma.desktop-appletsrc"
+if [[ ! -e "$appletsrc" || "$force" == true ]]; then
+    install -m 0644 "$xanaos_share/plasma/plasma-org.kde.plasma.desktop-appletsrc" "$appletsrc"
+fi
+
+# Ajouts bash : sourcer le fichier système plutôt que le copier, afin que les
+# mises à jour du paquet s'appliquent.
+if [[ -f "$xanaos_share/shell/add.bashrc" ]] && \
+   ! grep -Fq '# BEGIN XANAOS' "$HOME/.bashrc" 2>/dev/null; then
+    printf '\n%s\n%s\n%s\n' '# BEGIN XANAOS' \
+        "[ -r $xanaos_share/shell/add.bashrc ] && . $xanaos_share/shell/add.bashrc" \
+        '# END XANAOS' >> "$HOME/.bashrc"
+fi
+
+touch "$marker"

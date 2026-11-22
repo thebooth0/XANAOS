@@ -1,0 +1,7 @@
+/etc/skel/.config/plasma-org.kde.plasma.desktop-appletsrc
+/etc/xdg/autostart/xanaos-firstboot.desktop
+/etc/xdg/fastfetch/config.jsonc
+/etc/xdg/kdeglobals
+/etc/xdg/kglobalshortcutsrc
+/etc/xdg/krunnerrc
+/etc/xdg/kwinrc

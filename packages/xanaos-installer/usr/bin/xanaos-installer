@@ -1,0 +1,25 @@
+#!/bin/sh
+# Lance Calamares depuis la session Live (Plasma Wayland). Calamares tourne en
+# root via pkexec ; l'accès à l'affichage passe par XWayland (xhost limité à
+# root local), comme calamares-install-debian.
+if [ ! -d /run/live/medium ]; then
+    kdialog --error "L'installateur XanaOS n'est disponible que dans la session Live." 2>/dev/null
+    exit 1
+fi
+# /etc/fstab du Live (overlay) perturbe la détection des disques de kpmcore.
+sudo -n mv /etc/fstab /etc/fstab.orig.calamares 2>/dev/null || true
+xhost +si:localuser:root >/dev/null 2>&1 || true
+# -D 6 : journal détaillé (~/.cache/calamares/session.log de root, lu en cas
+# d'échec et par les tests) sans le mode débogage de -d (bulles « Debug
+# information », bouton Debug, configuration lue dans le répertoire courant).
+# Inhibiteur logind pendant toute l'installation : ni veille (inactivité,
+# couvercle, touches veille et hibernation), quels que soient les
+# réglages du bureau.
+systemd-inhibit --what=sleep:idle:handle-lid-switch:handle-suspend-key:handle-hibernate-key \
+    --who='Installateur XanaOS' --why='Installation en cours' --mode=block \
+pkexec env QT_AUTO_SCREEN_SCALE_FACTOR=1 DISPLAY="$DISPLAY" XAUTHORITY="${XAUTHORITY:-}" \
+    QT_QPA_PLATFORM=xcb /usr/bin/calamares -D 6
+rc=$?
+xhost -si:localuser:root >/dev/null 2>&1 || true
+sudo -n mv /etc/fstab.orig.calamares /etc/fstab 2>/dev/null || true
+exit $rc

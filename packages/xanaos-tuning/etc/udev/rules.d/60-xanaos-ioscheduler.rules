@@ -1,0 +1,14 @@
+# XanaOS — ordonnanceur d'E/S selon le type de disque.
+#
+# NVMe : files matérielles multiples et profondes ; un ordonnanceur logiciel
+#   n'ajoute que de la latence → none (défaut du noyau pour NVMe, figé ici
+#   pour qu'un noyau alternatif ne le change pas).
+# SSD SATA/SAS, eMMC : mq-deadline borne la latence des lectures face aux
+#   écritures massives (utile sur SSD sans DRAM) → mq-deadline.
+# Disque rotatif : BFQ préserve l'interactivité sous charge concurrente
+#   (module chargé automatiquement) → bfq.
+# Mesure : `cat /sys/block/*/queue/scheduler`, latence fio (docs/TUNING.md).
+# Retour arrière : supprimer ce fichier puis `sudo udevadm trigger -s block`.
+ACTION=="add|change", SUBSYSTEM=="block", ENV{DEVTYPE}=="disk", KERNEL=="nvme[0-9]*n[0-9]*", ATTR{queue/scheduler}="none"
+ACTION=="add|change", SUBSYSTEM=="block", ENV{DEVTYPE}=="disk", KERNEL=="sd[a-z]*|mmcblk[0-9]*", ATTR{queue/rotational}=="0", ATTR{queue/scheduler}="mq-deadline"
+ACTION=="add|change", SUBSYSTEM=="block", ENV{DEVTYPE}=="disk", KERNEL=="sd[a-z]*", ATTR{queue/rotational}=="1", ATTR{queue/scheduler}="bfq"

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Jeux XanaOS
+GenericName=Logiciels de jeu et mode jeu
+Comment=Installer Steam, Heroic, Lutris… et régler le mode jeu
+Exec=xanaos-jeux
+Icon=applications-games
+Categories=Game;Settings;
+Keywords=steam;heroic;lutris;proton;flatpak;jeu;gaming;

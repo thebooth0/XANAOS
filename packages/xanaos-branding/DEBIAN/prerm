@@ -1,0 +1,14 @@
+#!/bin/sh
+set -e
+case "$1" in
+    remove)
+        # Rendre la main au thème Debian par défaut si le nôtre est actif.
+        if command -v plymouth-set-default-theme >/dev/null 2>&1 && \
+           [ "$(plymouth-set-default-theme 2>/dev/null)" = code-lyoko-luks ]; then
+            plymouth-set-default-theme --reset || true
+            update-initramfs -u || true
+        fi
+        ;;
+esac
+
+exit 0

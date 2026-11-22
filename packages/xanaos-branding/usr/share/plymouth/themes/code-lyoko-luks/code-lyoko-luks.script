@@ -1,0 +1,524 @@
+// Code Lyoko LUKS - Plymouth V5.2 FR/EN
+//
+// IMPORTANT:
+// This version uses refresh ticks only; no unsupported time helper is required.
+// Animation timing is driven only by Plymouth's refresh callback ticks.
+//
+// Boot:
+//   - show LUKS artwork
+//   - show password bullets
+//   - blink an underscore caret while waiting/typing
+//   - show a FR/EN keyboard-layout hint in the bottom-right corner
+//   - after submission: VERIFYING...
+//   - if password prompt returns: ACCESS DENIED
+//   - when the real root filesystem is mounted: play success animation
+//
+// Shutdown/reboot:
+//   - play the dedicated shutdown animation immediately
+
+screen.w = Window.GetWidth();
+screen.h = Window.GetHeight();
+mode = Plymouth.GetMode();
+
+Window.SetBackgroundTopColor(0.0, 0.0, 0.0);
+Window.SetBackgroundBottomColor(0.0, 0.0, 0.0);
+
+// -----------------------------------------------------------------------------
+// Refresh timing
+// Plymouth refresh callback can run up to ~50 times/s.
+// We use a fixed 50 Hz logical clock. If a machine refreshes slower, animation
+// will simply run a bit slower rather than crashing the script.
+// -----------------------------------------------------------------------------
+clock.hz = 50.0;
+clock.tick = 0;
+
+// -----------------------------------------------------------------------------
+// Global UI state
+// -----------------------------------------------------------------------------
+ui.state = "idle";
+ui.state_ticks = 0;
+ui.error_ticks = 0;
+ui.verifying_ticks = 0;
+
+password.was_prompted = 0;
+password.last_count = 0;
+password.had_input = 0;
+password.max_bullets = 24;
+password.bullets = null;
+
+// Blinking underscore caret. 50 refresh ticks/s nominally; 25 ticks = 0.5 s.
+cursor.blink_ticks = 25;
+cursor.sprite = Sprite();
+cursor.sprite.SetPosition(0, 0, 10500);
+cursor.sprite.SetOpacity(0);
+cursor.image = null;
+cursor.width = 0;
+cursor.height = 0;
+
+// -----------------------------------------------------------------------------
+// Keyboard layout hint (visual only)
+// Real layout switching is handled by Plymouth/XKB through /etc/vconsole.conf.
+// The script plugin does not expose a reliable "current XKB group" getter, so
+// this V5.2 deliberately avoids showing a potentially-wrong active FR/EN state.
+// -----------------------------------------------------------------------------
+keyboard_hint.box_sprite = Sprite();
+keyboard_hint.box_sprite.SetOpacity(0);
+keyboard_hint.box_sprite.SetZ(12000);
+keyboard_hint.box_image = null;
+keyboard_hint.label_sprite = Sprite();
+keyboard_hint.label_sprite.SetOpacity(0);
+keyboard_hint.label_sprite.SetZ(12100);
+keyboard_hint.label_image = null;
+keyboard_hint.shortcut_sprite = Sprite();
+keyboard_hint.shortcut_sprite.SetOpacity(0);
+keyboard_hint.shortcut_sprite.SetZ(12100);
+keyboard_hint.shortcut_image = null;
+keyboard_hint.margin_x = Math.Int(screen.w * 0.022);
+keyboard_hint.margin_y = Math.Int(screen.h * 0.032);
+keyboard_hint.width = Math.Int(screen.h * 0.275);
+keyboard_hint.height = Math.Int(keyboard_hint.width * 0.281);
+
+// -----------------------------------------------------------------------------
+// Animation settings
+// -----------------------------------------------------------------------------
+animation.success.count = 159;
+animation.success.fps = 60.0;
+animation.success.directory = "animation_success";
+
+animation.shutdown.count = 55;
+animation.shutdown.fps = 23;
+animation.shutdown.directory = "animation_shutdown";
+
+animation.accumulator = 0.0;
+animation.last_frame = 0;
+animation.sprite = Sprite();
+animation.sprite.SetPosition(0, 0, 30000);
+animation.sprite.SetOpacity(0);
+animation.image = null;
+
+// -----------------------------------------------------------------------------
+// Main LUKS artwork
+// -----------------------------------------------------------------------------
+background.sprite = Sprite();
+background.sprite.SetPosition(0, 0, -100);
+background.sprite.SetOpacity(0);
+background.image = null;
+
+if (mode == "boot") {
+    // XanaOS : écran « XANAOS » neutre tant qu'aucune phrase de passe n'est
+    // demandée (Live, installation sans chiffrement) ; l'écran « CODE » n'est
+    // affiché qu'à la demande de déverrouillage (display_password_callback).
+    background.luks = Image("background.png").Scale(screen.w, screen.h);
+    background.image = Image("boot.png").Scale(screen.w, screen.h);
+    background.sprite.SetImage(background.image);
+    background.sprite.SetOpacity(1);
+
+    password.bullet_original = Image("bullet.png");
+    password.bullet_size = Math.Int(screen.h * 0.018);
+    if (password.bullet_size < 12)
+        password.bullet_size = 12;
+    if (password.bullet_size > 40)
+        password.bullet_size = 40;
+
+    password.bullet_image = password.bullet_original.Scale(password.bullet_size, password.bullet_size);
+    password.gap = Math.Int(password.bullet_size * 0.55);
+    password.center_x = screen.w * 0.500;
+    password.center_y = screen.h * 0.505;
+
+    cursor.original = Image("cursor.png");
+    cursor.width = Math.Int(screen.h * 0.040);
+    cursor.height = Math.Int(screen.h * 0.010);
+    if (cursor.width < 28)
+        cursor.width = 28;
+    if (cursor.height < 5)
+        cursor.height = 5;
+    cursor.image = cursor.original.Scale(cursor.width, cursor.height);
+    cursor.sprite.SetImage(cursor.image);
+
+    keyboard_hint.box_original = Image("lang-box.png");
+    keyboard_hint.box_image = keyboard_hint.box_original.Scale(keyboard_hint.width, keyboard_hint.height);
+    keyboard_hint.box_sprite.SetImage(keyboard_hint.box_image);
+    keyboard_hint.box_x = screen.w - keyboard_hint.width - keyboard_hint.margin_x;
+    keyboard_hint.box_y = screen.h - keyboard_hint.height - keyboard_hint.margin_y;
+    keyboard_hint.box_sprite.SetPosition(keyboard_hint.box_x, keyboard_hint.box_y, 12000);
+
+    keyboard_hint.label_image = Image.Text("FR        EN", 0.62, 0.88, 1.00);
+    keyboard_hint.label_sprite.SetImage(keyboard_hint.label_image);
+    keyboard_hint.label_sprite.SetPosition(
+        keyboard_hint.box_x + keyboard_hint.width / 2 - keyboard_hint.label_image.GetWidth() / 2,
+        keyboard_hint.box_y + keyboard_hint.height * 0.22,
+        12100);
+
+    keyboard_hint.shortcut_image = Image.Text("ALT + SHIFT", 0.42, 0.70, 0.90);
+    keyboard_hint.shortcut_sprite.SetImage(keyboard_hint.shortcut_image);
+    keyboard_hint.shortcut_sprite.SetPosition(
+        keyboard_hint.box_x + keyboard_hint.width / 2 - keyboard_hint.shortcut_image.GetWidth() / 2,
+        keyboard_hint.box_y + keyboard_hint.height * 0.60,
+        12100);
+}
+
+// -----------------------------------------------------------------------------
+// Status message
+// -----------------------------------------------------------------------------
+status.text = "";
+status.r = 0.80;
+status.g = 0.95;
+status.b = 1.00;
+status.y = screen.h * 0.565;
+status.sprite = Sprite();
+status.sprite.SetZ(20000);
+status.sprite.SetOpacity(0);
+status.image = Image.Text(" ", 0.80, 0.95, 1.00);
+status.sprite.SetImage(status.image);
+
+fun reset_state_ticks() {
+    ui.state_ticks = 0;
+}
+
+fun set_state(new_state) {
+    ui.state = new_state;
+    reset_state_ticks();
+}
+
+fun hide_status() {
+    status.sprite.SetOpacity(0);
+    status.text = "";
+}
+
+fun draw_status(new_text, new_r, new_g, new_b, new_opacity) {
+    if (status.text != new_text || status.r != new_r || status.g != new_g || status.b != new_b) {
+        status.text = new_text;
+        status.r = new_r;
+        status.g = new_g;
+        status.b = new_b;
+        status.image = Image.Text(status.text, status.r, status.g, status.b);
+        status.sprite.SetImage(status.image);
+        status.sprite.SetPosition(password.center_x - status.image.GetWidth() / 2,
+                                  status.y - status.image.GetHeight() / 2,
+                                  20000);
+    }
+    status.sprite.SetOpacity(new_opacity);
+}
+
+fun get_loading_dots() {
+    // One dot phase every 10 refreshes ~= 200 ms at 50 Hz.
+    phase = Math.Int(clock.tick / 10) % 4;
+    if (phase == 0)
+        return "";
+    if (phase == 1)
+        return ".";
+    if (phase == 2)
+        return "..";
+    return "...";
+}
+
+fun get_pulse_opacity() {
+    // Simple two-level pulse. Avoids relying on unsupported time APIs.
+    phase = Math.Int(clock.tick / 5) % 2;
+    if (phase == 0)
+        return 0.72;
+    return 1.0;
+}
+
+// -----------------------------------------------------------------------------
+// Password bullets
+// -----------------------------------------------------------------------------
+fun hide_all_bullets() {
+    for (i = 0; password.bullets[i]; i++)
+        password.bullets[i].sprite.SetOpacity(0);
+}
+
+fun hide_cursor() {
+    cursor.sprite.SetOpacity(0);
+}
+
+fun hide_keyboard_hint() {
+    keyboard_hint.box_sprite.SetOpacity(0);
+    keyboard_hint.label_sprite.SetOpacity(0);
+    keyboard_hint.shortcut_sprite.SetOpacity(0);
+}
+
+fun draw_keyboard_hint(opacity) {
+    if (mode != "boot")
+        return;
+
+    keyboard_hint.box_sprite.SetOpacity(opacity * 0.78);
+    keyboard_hint.label_sprite.SetOpacity(opacity);
+    keyboard_hint.shortcut_sprite.SetOpacity(opacity * 0.72);
+}
+
+fun draw_cursor(bullet_count) {
+    if (mode != "boot")
+        return;
+
+    // Blink every 0.5 s on the nominal 50 Hz refresh clock.
+    phase = Math.Int(clock.tick / cursor.blink_ticks) % 2;
+    if (phase != 0) {
+        hide_cursor();
+        return;
+    }
+
+    visible = bullet_count;
+    if (visible > password.max_bullets)
+        visible = password.max_bullets;
+
+    if (visible <= 0) {
+        x = password.center_x - cursor.width / 2;
+    } else {
+        total_width = visible * password.bullet_size + (visible - 1) * password.gap;
+        start_x = password.center_x - total_width / 2;
+        x = start_x + total_width + Math.Int(password.gap * 0.80);
+    }
+
+    // The underscore sits just below the vertical middle of the password glyphs.
+    y = password.center_y + Math.Int(password.bullet_size * 0.42);
+    cursor.sprite.SetPosition(x, y, 10500);
+    cursor.sprite.SetOpacity(0.95);
+}
+
+fun draw_password_bullets(bullet_count) {
+    hide_all_bullets();
+
+    visible = bullet_count;
+    if (visible > password.max_bullets)
+        visible = password.max_bullets;
+    if (visible <= 0)
+        return;
+
+    total_width = visible * password.bullet_size + (visible - 1) * password.gap;
+    start_x = password.center_x - total_width / 2;
+    y = password.center_y - password.bullet_size / 2;
+
+    for (i = 0; i < visible; i++) {
+        if (!password.bullets[i]) {
+            password.bullets[i].sprite = Sprite(password.bullet_image);
+            password.bullets[i].sprite.SetZ(10000);
+        }
+
+        x = start_x + i * (password.bullet_size + password.gap);
+        password.bullets[i].sprite.SetPosition(x, y, 10000);
+        password.bullets[i].sprite.SetOpacity(1);
+    }
+}
+
+// -----------------------------------------------------------------------------
+// Animation engine
+// -----------------------------------------------------------------------------
+fun show_animation_frame(directory, frame_number) {
+    animation.image = Image(directory + "/frame-" + frame_number + ".png");
+
+    if (screen.w != 1920 || screen.h != 1080)
+        animation.image = animation.image.Scale(screen.w, screen.h);
+
+    animation.sprite.SetImage(animation.image);
+    animation.sprite.SetPosition(0, 0, 30000);
+    animation.sprite.SetOpacity(1);
+    animation.last_frame = frame_number;
+}
+
+fun begin_animation(directory) {
+    animation.accumulator = 0.0;
+    animation.last_frame = 1;
+    show_animation_frame(directory, 1);
+}
+
+fun advance_animation(directory, frame_count, fps, finish_state) {
+    // Advance according to the desired FPS assuming a 50 Hz refresh clock.
+    animation.accumulator += fps / clock.hz;
+    frame_number = Math.Int(animation.accumulator) + 1;
+
+    if (frame_number < 1)
+        frame_number = 1;
+    if (frame_number > frame_count)
+        frame_number = frame_count;
+
+    if (frame_number != animation.last_frame)
+        show_animation_frame(directory, frame_number);
+
+    if (frame_number >= frame_count)
+        set_state(finish_state);
+}
+
+fun start_success_animation() {
+    if (ui.state == "success_animation" || ui.state == "success_hold")
+        return;
+
+    hide_all_bullets();
+    hide_cursor();
+    hide_keyboard_hint();
+    hide_status();
+    background.sprite.SetOpacity(0);
+    begin_animation(animation.success.directory);
+    set_state("success_animation");
+}
+
+fun start_shutdown_animation() {
+    hide_all_bullets();
+    hide_cursor();
+    hide_keyboard_hint();
+    hide_status();
+    background.sprite.SetOpacity(0);
+    begin_animation(animation.shutdown.directory);
+    set_state("shutdown_animation");
+}
+
+// -----------------------------------------------------------------------------
+// Plymouth callbacks
+// -----------------------------------------------------------------------------
+fun display_password_callback(prompt, bullet_count) {
+    if (mode != "boot")
+        return;
+
+    if (!password.was_prompted) {
+        background.image = background.luks;
+        background.sprite.SetImage(background.image);
+    }
+    password.was_prompted = 1;
+
+    // If we were waiting for validation and Plymouth asks for a password again,
+    // the previous attempt has failed.
+    if (ui.state == "verifying") {
+        animation.sprite.SetOpacity(0);
+        background.sprite.SetOpacity(1);
+        hide_all_bullets();
+        password.last_count = 0;
+        password.had_input = 0;
+        set_state("error");
+        return;
+    }
+
+    // Any new input after an error clears the error state.
+    if (ui.state == "error" && bullet_count > 0) {
+        hide_status();
+        set_state("typing");
+    }
+
+    // IMPORTANT: bullet_count == 0 does NOT mean that Enter was pressed.
+    // It also happens when the user erases the passphrase with Backspace.
+    // Therefore only DisplayNormalCallback is allowed to enter VERIFYING.
+    // This prevents: erase everything -> VERIFYING -> next key -> ACCESS DENIED.
+    password.last_count = bullet_count;
+
+    if (bullet_count > 0) {
+        password.had_input = 1;
+        draw_password_bullets(bullet_count);
+        set_state("typing");
+    } else {
+        hide_all_bullets();
+        if (ui.state != "error")
+            set_state("idle");
+    }
+}
+
+fun display_normal_callback() {
+    if (mode != "boot")
+        return;
+
+    hide_all_bullets();
+
+    // Enter/submission is signalled by Plymouth returning to the normal splash.
+    // We deliberately do NOT infer submission from bullet_count == 0 because
+    // Backspace-to-empty produces the exact same password callback.
+    if (password.was_prompted && password.had_input) {
+        hide_cursor();
+        set_state("verifying");
+    }
+}
+
+fun root_mounted_callback() {
+    // This is our reliable success signal: the real root cannot be mounted until
+    // the LUKS root device has been successfully unlocked.
+    if (mode == "boot" && password.was_prompted)
+        start_success_animation();
+}
+
+fun display_question_callback(prompt, entry) {
+    // Hidden deliberately.
+}
+
+fun display_message_callback(message) {
+    // Hidden deliberately.
+}
+
+fun refresh_callback() {
+    clock.tick++;
+    ui.state_ticks++;
+
+    if (ui.state == "shutdown_animation") {
+        advance_animation(animation.shutdown.directory,
+                          animation.shutdown.count,
+                          animation.shutdown.fps,
+                          "shutdown_hold");
+        return;
+    }
+
+    if (ui.state == "shutdown_hold")
+        return;
+
+    if (mode != "boot")
+        return;
+
+    if (!password.was_prompted)
+        return;
+
+    if (ui.state == "idle" || ui.state == "typing") {
+        hide_status();
+        draw_cursor(password.last_count);
+        draw_keyboard_hint(0.86);
+        return;
+    }
+
+    hide_cursor();
+
+    if (ui.state == "error")
+        draw_keyboard_hint(1.0);
+    else
+        draw_keyboard_hint(0.42);
+
+    if (ui.state == "verifying") {
+        draw_status("VERIFYING" + get_loading_dots(), 0.76, 0.95, 1.0, get_pulse_opacity());
+        return;
+    }
+
+    if (ui.state == "success_animation") {
+        advance_animation(animation.success.directory,
+                          animation.success.count,
+                          animation.success.fps,
+                          "success_hold");
+        return;
+    }
+
+    if (ui.state == "success_hold")
+        return;
+
+    if (ui.state == "error") {
+        draw_status("ACCESS DENIED", 1.0, 0.42, 0.45, get_pulse_opacity());
+
+        // Keep the message ~1.2 s at a nominal 50 Hz.
+        if (ui.state_ticks >= 60) {
+            hide_status();
+            set_state("idle");
+        }
+        return;
+    }
+}
+
+fun quit_callback() {
+    hide_all_bullets();
+    hide_cursor();
+    hide_keyboard_hint();
+    hide_status();
+}
+
+Plymouth.SetRefreshFunction(refresh_callback);
+Plymouth.SetDisplayPasswordFunction(display_password_callback);
+Plymouth.SetDisplayNormalFunction(display_normal_callback);
+Plymouth.SetDisplayQuestionFunction(display_question_callback);
+Plymouth.SetMessageFunction(display_message_callback);
+Plymouth.SetRootMountedFunction(root_mounted_callback);
+Plymouth.SetQuitFunction(quit_callback);
+
+if (mode == "shutdown")
+    start_shutdown_animation();
+if (mode == "reboot")
+    start_shutdown_animation();

@@ -1,0 +1,6 @@
+---
+type:       "job"
+name:       "xanaos-dpkg-unsafe-io-undo"
+interface:  "process"
+command:    "/usr/share/xanaos/installer/dpkg-unsafe-io -u"
+timeout:    900

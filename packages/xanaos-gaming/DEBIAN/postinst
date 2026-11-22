@@ -1,0 +1,90 @@
+#!/bin/sh
+set -e
+case "$1" in
+    configure)
+        # gamemoderun absent de Debian 13 : lien vers l'équivalent XanaOS,
+        # seulement si aucun gamemoderun n'est installé.
+        if [ ! -e /usr/bin/gamemoderun ] && [ ! -L /usr/bin/gamemoderun ]; then
+            ln -s /usr/libexec/xanaos/gamemoderun /usr/bin/gamemoderun
+        fi
+        # Dépôt Flathub ajouté hors ligne depuis le fichier livré (la clé GPG
+        # de Flathub y est incluse) ; aucune application n'est installée ici.
+        # Répare aussi un dépôt créé sans sa clé (ISO 0.2.0~dev1).
+        if command -v flatpak >/dev/null 2>&1; then
+            /usr/libexec/xanaos/flathub-remote \
+                || echo "xanaos-gaming : dépôt Flathub à vérifier (xanaos-gaming-setup le répare)" >&2
+        fi
+        ;;
+esac
+# Automatically added by dh_installsystemduser/13.24.2
+if [ "$1" = "configure" ] || [ "$1" = "abort-upgrade" ] || [ "$1" = "abort-deconfigure" ] || [ "$1" = "abort-remove" ] ; then
+	if [ -z "$DPKG_ROOT" ] ; then
+		# The following line should be removed in trixie or trixie+1
+		deb-systemd-helper --user unmask 'xanaos-mode-activites.service' >/dev/null || true
+
+		# was-enabled defaults to true, so new installations run enable.
+		if deb-systemd-helper --quiet --user was-enabled 'xanaos-mode-activites.service' ; then
+			# Enables the unit on first installation, creates new
+			# symlinks on upgrades if the unit file has changed.
+			deb-systemd-helper --user enable 'xanaos-mode-activites.service' >/dev/null || true
+		else
+			# Update the statefile to add new symlinks (if any), which need to be
+			# cleaned up on purge. Also remove old symlinks.
+			deb-systemd-helper --user update-state 'xanaos-mode-activites.service' >/dev/null || true
+		fi
+	fi
+fi
+# End automatically added section
+# Automatically added by dh_installsystemd/13.24.2
+if [ "$1" = "configure" ] || [ "$1" = "abort-upgrade" ] || [ "$1" = "abort-deconfigure" ] || [ "$1" = "abort-remove" ] ; then
+	if deb-systemd-helper debian-installed 'xanaos-flatpak-gl-update.service'; then
+		# The following line should be removed in trixie or trixie+1
+		deb-systemd-helper unmask 'xanaos-flatpak-gl-update.service' >/dev/null || true
+
+		if deb-systemd-helper --quiet was-enabled 'xanaos-flatpak-gl-update.service'; then
+			# Create new symlinks, if any.
+			deb-systemd-helper enable 'xanaos-flatpak-gl-update.service' >/dev/null || true
+		fi
+	fi
+
+	# Update the statefile to add new symlinks (if any), which need to be cleaned
+	# up on purge. Also remove old symlinks.
+	deb-systemd-helper update-state 'xanaos-flatpak-gl-update.service' >/dev/null || true
+fi
+# End automatically added section
+# Automatically added by dh_installsystemd/13.24.2
+if [ "$1" = "configure" ] || [ "$1" = "abort-upgrade" ] || [ "$1" = "abort-deconfigure" ] || [ "$1" = "abort-remove" ] ; then
+	# The following line should be removed in trixie or trixie+1
+	deb-systemd-helper unmask 'xanaos-gaming-apps.timer' >/dev/null || true
+
+	# was-enabled defaults to true, so new installations run enable.
+	if deb-systemd-helper --quiet was-enabled 'xanaos-gaming-apps.timer'; then
+		# Enables the unit on first installation, creates new
+		# symlinks on upgrades if the unit file has changed.
+		deb-systemd-helper enable 'xanaos-gaming-apps.timer' >/dev/null || true
+	else
+		# Update the statefile to add new symlinks (if any), which need to be
+		# cleaned up on purge. Also remove old symlinks.
+		deb-systemd-helper update-state 'xanaos-gaming-apps.timer' >/dev/null || true
+	fi
+fi
+# End automatically added section
+# Automatically added by dh_installsystemd/13.24.2
+if [ "$1" = "configure" ] || [ "$1" = "abort-upgrade" ] || [ "$1" = "abort-deconfigure" ] || [ "$1" = "abort-remove" ] ; then
+	# The following line should be removed in trixie or trixie+1
+	deb-systemd-helper unmask 'xanaos-flatpak-update.timer' >/dev/null || true
+
+	# was-enabled defaults to true, so new installations run enable.
+	if deb-systemd-helper --quiet was-enabled 'xanaos-flatpak-update.timer'; then
+		# Enables the unit on first installation, creates new
+		# symlinks on upgrades if the unit file has changed.
+		deb-systemd-helper enable 'xanaos-flatpak-update.timer' >/dev/null || true
+	else
+		# Update the statefile to add new symlinks (if any), which need to be
+		# cleaned up on purge. Also remove old symlinks.
+		deb-systemd-helper update-state 'xanaos-flatpak-update.timer' >/dev/null || true
+	fi
+fi
+# End automatically added section
+
+exit 0

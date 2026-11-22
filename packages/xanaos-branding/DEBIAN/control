@@ -1,0 +1,16 @@
+Package: xanaos-branding
+Priority: optional
+Section: misc
+Maintainer: XanaOS <xanaos@localhost>
+Architecture: all
+Depends: plymouth, plymouth-themes, sddm, plasma-workspace, plasma-framework, plasma-desktop-data, qml6-module-qt5compat-graphicaleffects, qml6-module-org-kde-kirigami, qml6-module-qtquick-virtualkeyboard, ksystemstats, qml6-module-org-kde-ksysguard, qml6-module-org-kde-plasma-plasma5support, iproute2
+Recommends: xanaos-media
+Suggests: systemd-resolved
+Description: identité visuelle de XanaOS
+ Identité de la distribution XanaOS (base Debian 13) :
+  - os-release XanaOS (ID_LIKE=debian) par dérivation dpkg ;
+  - thème Plymouth « Code Lyoko LUKS » (démarrage, arrêt, saisie LUKS) ;
+  - thème SDDM KDE-Story-Blue-SDDM-6 et clavier virtuel ;
+  - fond d'écran dynamique Plasma « XANA Supercalculateur » (KSystemStats) ;
+  - nom « XanaOS » dans le menu GRUB.
+Homepage: https://git.joycraft.fr/The_booth/XanaOS

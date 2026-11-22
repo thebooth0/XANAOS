@@ -1,0 +1,108 @@
+#!/usr/bin/env bash
+# Fin d'installation XanaOS dans le système cible (chroot Calamares).
+set -Eeuo pipefail
+calamares_user="${1:-}"
+log=/var/log/xanaos-postinstall.log
+exec > >(tee -a "$log") 2>&1
+# Un échec doit dire où : Calamares n'affiche que « code de sortie 1 ».
+trap 'echo "ÉCHEC de xanaos-target-setup ligne $LINENO : $BASH_COMMAND" >&2' ERR
+echo "==> Fin d'installation XanaOS ($(date -Is))"
+
+# Clavier de l'initramfs : Plymouth lit /etc/default/keyboard (copié par le
+# hook initramfs de plymouth). Le thème Code Lyoko LUKS affiche un rappel
+# FR/EN : ajouter la disposition « us » et Alt+Maj si une seule disposition
+# a été choisie, sans changer la disposition principale.
+kbd=/etc/default/keyboard
+if [[ -f "$kbd" ]]; then
+    . "$kbd"
+    if [[ "${XKBLAYOUT:-}" != *,* && "${XKBLAYOUT:-us}" != us ]]; then
+        sed -i "s/^XKBLAYOUT=.*/XKBLAYOUT=\"${XKBLAYOUT},us\"/" "$kbd"
+        if ! grep -q 'grp:' <<<"${XKBOPTIONS:-}"; then
+            opts="${XKBOPTIONS:+$XKBOPTIONS,}grp:alt_shift_toggle"
+            if grep -q '^XKBOPTIONS=' "$kbd"; then
+                sed -i "s/^XKBOPTIONS=.*/XKBOPTIONS=\"$opts\"/" "$kbd"
+            else
+                echo "XKBOPTIONS=\"$opts\"" >> "$kbd"
+            fi
+        fi
+    fi
+fi
+
+# Réglage propre au Live (live-tools est retiré du système installé).
+rm -f /etc/live/tools.conf
+rmdir /etc/live 2>/dev/null || true
+
+# /etc/os-release : copie propre au Live (IMAGE_ID=live) → lien standard.
+ln -sfn ../usr/lib/os-release /etc/os-release
+
+# TRIM à travers LUKS : Calamares 3.3 retire les options de crypttab pour la
+# racine quand /boot n'est pas chiffré (fstab/main.py). Rétablir « luks » et
+# « discard » sur chaque volume ; le module initramfs, exécuté ensuite,
+# reconstruit l'initramfs avec ces options.
+if [[ -f /etc/crypttab ]]; then
+    awk 'BEGIN{OFS=" "} /^[[:space:]]*(#|$)/ {print; next}
+         { opts = (NF >= 4) ? $4 : "";
+           if (opts !~ /(^|,)luks(,|$)/)    opts = (opts == "" ? "luks" : opts ",luks");
+           if (opts !~ /(^|,)discard(,|$)/) opts = opts ",discard";
+           print $1, $2, (NF >= 3 ? $3 : "none"), opts }' /etc/crypttab > /etc/crypttab.xanaos
+    cat /etc/crypttab.xanaos > /etc/crypttab && rm -f /etc/crypttab.xanaos
+    # Sans chiffrement, crypttab ne contient que des commentaires : grep ne
+    # trouve rien et renverrait 1 (fatal avec set -e + pipefail).
+    grep -v '^#' /etc/crypttab | sed '/^$/d' || true
+fi
+
+# Btrfs : ne jamais laisser les quotas (qgroups) actifs, très coûteux en E/S.
+if [[ "$(findmnt -no FSTYPE /)" == btrfs ]] && command -v btrfs >/dev/null; then
+    btrfs quota disable / 2>/dev/null || true
+fi
+
+# Thème Plymouth (aussi réglé par plymouthcfg) et paramètres du noyau.
+plymouth-set-default-theme code-lyoko-luks || true
+
+# Ligne de commande du noyau : le module grubcfg de Calamares ajoute des
+# paramètres de style Arch (« cryptdevice=… root=/dev/mapper/… ») et répète
+# « splash ». Sous Debian, la racine chiffrée est ouverte par cryptsetup-
+# initramfs d'après /etc/crypttab et update-grub fournit « root=UUID=… » :
+# retirer ces ajouts, dédoublonner, et garantir « quiet splash ».
+clean_cmdline() {
+    local seen="" out="" p
+    for p in $1; do
+        case "$p" in
+            cryptdevice=*|root=/dev/mapper/*) continue ;;
+        esac
+        [[ " $seen " == *" $p "* ]] && continue
+        seen+=" $p"; out+="${out:+ }$p"
+    done
+    printf '%s' "$out"
+}
+grub_default=/etc/default/grub
+for var in GRUB_CMDLINE_LINUX GRUB_CMDLINE_LINUX_DEFAULT; do
+    line="$(grep -m1 "^${var}=" "$grub_default" || true)"
+    [[ -n "$line" ]] || continue
+    # Calamares écrit la valeur entre apostrophes, Debian entre guillemets.
+    value="${line#*=}"
+    if [[ "$value" =~ ^\'(.*)\'$ || "$value" =~ ^\"(.*)\"$ ]]; then
+        value="${BASH_REMATCH[1]}"
+    fi
+    new="$(clean_cmdline "$value")"
+    if [[ "$var" == GRUB_CMDLINE_LINUX_DEFAULT ]]; then
+        [[ " $new " == *" quiet "* ]] || new="quiet${new:+ $new}"
+        [[ " $new " == *" splash "* ]] || new+=" splash"
+    fi
+    if [[ "$new" != "$value" ]]; then
+        esc="${new//\\/\\\\}"; esc="${esc//&/\\&}"; esc="${esc//|/\\|}"
+        sed -i "s|^${var}=.*|${var}=\"${esc}\"|" "$grub_default"
+        echo "$var : « $value » → « $new »"
+    fi
+done
+systemctl enable fstrim.timer || true
+
+# Le compte créé par Calamares a reçu /etc/skel ; préparer son marqueur pour
+# que xanaos-firstboot propose XANA, le pilote GPU et la couche jeu.
+if [[ -n "$calamares_user" ]] && id "$calamares_user" >/dev/null 2>&1; then
+    home="$(getent passwd "$calamares_user" | cut -d: -f6)"
+    install -d -o "$calamares_user" -g "$calamares_user" -m 0700 "$home/.local" "$home/.local/state"
+fi
+
+update-grub
+echo "==> Personnalisation XanaOS terminée"

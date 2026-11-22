@@ -1,0 +1,12 @@
+#!/bin/sh
+# Accélère dpkg pendant l'installation (pas de fsync par fichier) ; « -u »
+# rétablit le comportement normal et synchronise.
+set -e
+. /usr/share/xanaos/installer/common.sh
+CHROOT="$(target_root)"
+if [ "${1:-}" = -u ]; then
+    rm -f "$CHROOT/etc/dpkg/dpkg.cfg.d/xanaos-calamares-unsafe-io"
+    sync
+    exit 0
+fi
+echo force-unsafe-io > "$CHROOT/etc/dpkg/dpkg.cfg.d/xanaos-calamares-unsafe-io"

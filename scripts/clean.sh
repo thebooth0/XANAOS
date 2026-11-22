@@ -1,8 +1,9 @@
-#!/usr/bin/env bash
-set -Eeuo pipefail
-
-project_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
-for directory in "$project_root/upstream" "$project_root/out" "$project_root/work"; do
-    [[ -d "$directory" ]] && rm -rf -- "$directory"
-done
-printf '%s\n' 'Fichiers de build XanaOS supprimés. Les sources et ressources restent intactes.'
+#!/bin/bash
+# Supprime les fichiers générés (build/ et paquets). Les ISO de out/ sont conservées.
+set -euo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+if [ -d "$ROOT/build/live" ]; then
+	(cd "$ROOT/build/live" && sudo lb clean --purge) || true
+	sudo rm -rf "$ROOT/build/live"
+fi
+rm -rf "$ROOT/build" "$ROOT/out/packages"

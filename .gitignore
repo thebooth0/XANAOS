@@ -1,11 +1,15 @@
-/upstream/
-/out/
-/work/
+# Fichiers générés par make packages / make iso
 /build/
+/out/
+
+# Anciens dossiers de la version 0.1 (CachyOS)
+/upstream/
+/work/
 
 # Images et journaux générés localement
 *.iso
 *.iso.sha256
+*.deb
 *.log
 
 # Identifiants et clés : ne jamais les versionner

@@ -1,0 +1,17 @@
+#!/bin/sh
+# Dérive /usr/lib/os-release (base-files, paquet Essential) avant que dpkg
+# n'installe la version XanaOS. --no-rename : le fichier ne disparaît jamais,
+# même un instant ; l'original est copié dans /usr/lib/os-release.debian et
+# restauré à la désinstallation (postrm).
+set -e
+case "$1" in
+    install|upgrade)
+        if ! dpkg-divert --listpackage /usr/lib/os-release | grep -qx xanaos-branding; then
+            [ -e /usr/lib/os-release.debian ] || cp -a /usr/lib/os-release /usr/lib/os-release.debian
+            dpkg-divert --package xanaos-branding --add --no-rename \
+                --divert /usr/lib/os-release.debian /usr/lib/os-release
+        fi
+        ;;
+esac
+
+exit 0

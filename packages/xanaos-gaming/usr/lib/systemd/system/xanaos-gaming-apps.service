@@ -1,0 +1,15 @@
+[Unit]
+Description=XanaOS : installation de Steam et Heroic (Flatpak) restée en attente
+Documentation=man:flatpak(1) file:/usr/share/doc/xanaos-gaming/
+# Marqueur posé par l'installateur quand le téléchargement n'a pas pu se
+# faire pendant l'installation (pas de réseau).
+ConditionPathExists=/var/lib/xanaos/gaming-apps-pending
+ConditionKernelCommandLine=!boot=live
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/xanaos/gaming-apps-pending
+Nice=10
+IOSchedulingClass=idle

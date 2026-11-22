@@ -1,0 +1,34 @@
+{
+  "policies": {
+    "ExtensionSettings": {
+      "uBlock0@raymondhill.net": {
+        "installation_mode": "normal_installed",
+        "install_url": "file:///usr/share/xanaos/firefox/extensions/ublock-origin.xpi",
+        "default_area": "navbar"
+      },
+      "keepassxc-browser@keepassxc.org": {
+        "installation_mode": "normal_installed",
+        "install_url": "file:///usr/share/xanaos/firefox/extensions/keepassxc-browser.xpi",
+        "default_area": "navbar"
+      },
+      "jid1-MnnxcxisBPnSXQ@jetpack": {
+        "installation_mode": "normal_installed",
+        "install_url": "file:///usr/share/xanaos/firefox/extensions/privacy-badger17.xpi",
+        "default_area": "navbar"
+      },
+      "jid1-93WyvpgvxzGATw@jetpack": {
+        "installation_mode": "normal_installed",
+        "install_url": "file:///usr/share/xanaos/firefox/extensions/to-google-translate.xpi",
+        "default_area": "navbar"
+      }
+    },
+    "FirefoxHome": {
+      "Stories": false,
+      "SponsoredStories": false,
+      "Pocket": false,
+      "SponsoredPocket": false,
+      "SponsoredTopSites": false,
+      "Locked": false
+    }
+  }
+}

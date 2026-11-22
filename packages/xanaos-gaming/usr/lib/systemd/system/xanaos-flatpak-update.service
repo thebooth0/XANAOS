@@ -1,0 +1,12 @@
+[Unit]
+Description=XanaOS : mise à jour automatique des applications Flatpak
+Documentation=man:flatpak-update(1)
+ConditionKernelCommandLine=!boot=live
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/xanaos/flatpak-auto-update
+Nice=19
+IOSchedulingClass=idle

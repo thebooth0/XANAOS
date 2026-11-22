@@ -1,0 +1,12 @@
+Package: xanaos-installer
+Priority: optional
+Section: admin
+Maintainer: XanaOS <xanaos@localhost>
+Architecture: all
+Depends: calamares, xanaos-branding, kdialog, x11-xserver-utils, sudo, util-linux, cryptsetup, btrfs-progs, dosfstools, e2fsprogs, rsync
+Conflicts: calamares-settings-debian
+Description: installateur Calamares de XanaOS (session Live uniquement)
+ Configuration de Calamares pour installer XanaOS : copie du système Live,
+ LUKS2 avec TRIM (discard), ext4 par défaut et Btrfs sans quotas, /boot
+ séparé, GRUB avec Secure Boot, thème Plymouth et fin d'installation XanaOS.
+ Ce paquet est retiré automatiquement du système installé.

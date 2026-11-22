@@ -1,0 +1,11 @@
+[Unit]
+Description=XanaOS : réessai de l'installation de Steam et Heroic
+ConditionPathExists=/var/lib/xanaos/gaming-apps-pending
+ConditionKernelCommandLine=!boot=live
+
+[Timer]
+OnBootSec=2min
+OnUnitInactiveSec=30min
+
+[Install]
+WantedBy=timers.target
