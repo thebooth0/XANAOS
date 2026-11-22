@@ -15,7 +15,7 @@ while IFS= read -r -d '' f; do
 	esac
 done < <(find "$ROOT/packages" "$ROOT/live" "$ROOT/scripts" -type f -size -512k -print0)
 
-# shellcheck facultatif.
+# Analyse statique (si ShellCheck est installé).
 if command -v shellcheck >/dev/null; then
 	grep -rlE '^#!/bin/(ba)?sh' "$ROOT/scripts" "$ROOT/live" \
 		"$ROOT"/packages/*/usr/{bin,sbin,libexec} "$ROOT"/packages/*/DEBIAN 2>/dev/null \
