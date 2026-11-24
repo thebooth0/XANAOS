@@ -59,12 +59,14 @@ if [[ ! -e "$xana_marker" ]]; then
 fi
 
 # Pilote graphique : proposé une seule fois par compte, relançable avec
-# « sudo xanaos-gpu-setup ».
-if [[ ! -e "$gpu_marker" ]] && command -v xanaos-gpu-setup >/dev/null 2>&1; then
-    if summary="$(xanaos-gpu-setup --needs-driver 2>/dev/null)"; then
+# « sudo xanaos-gpu-setup ». Chemin absolu : /usr/sbin n'est pas dans le
+# PATH des comptes non root sous Debian.
+gpu_setup=/usr/sbin/xanaos-gpu-setup
+if [[ ! -e "$gpu_marker" && -x "$gpu_setup" ]]; then
+    if summary="$("$gpu_setup" --needs-driver 2>/dev/null)"; then
         if ask "$summary\n\nInstaller maintenant le pilote recommandé ? Une connexion Internet est nécessaire ; un redémarrage sera demandé." \
             'Installer' 'Plus tard'; then
-            konsole -e pkexec /usr/sbin/xanaos-gpu-setup --install --pause || true
+            konsole -e pkexec "$gpu_setup" --install --pause || true
         fi
     fi
     touch "$gpu_marker"
