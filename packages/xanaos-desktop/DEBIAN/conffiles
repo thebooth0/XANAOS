@@ -3,5 +3,6 @@
 /etc/xdg/fastfetch/config.jsonc
 /etc/xdg/kdeglobals
 /etc/xdg/kglobalshortcutsrc
+/etc/xdg/ksmserverrc
 /etc/xdg/krunnerrc
 /etc/xdg/kwinrc

@@ -1,0 +1,6 @@
+# XanaOS — gestion de session Plasma.
+# Démarrer sur une session vide : les applications ouvertes à l'extinction
+# ne sont pas relancées. Modifiable dans Configuration du système →
+# Session → Restauration de la session.
+[General]
+loginMode=emptySession
