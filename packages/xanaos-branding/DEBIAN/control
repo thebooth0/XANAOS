@@ -8,7 +8,7 @@ Recommends: xanaos-media
 Suggests: systemd-resolved
 Description: identité visuelle de XanaOS
  Identité de la distribution XanaOS (base Debian 13) :
-  - os-release XanaOS (ID_LIKE=debian) par dérivation dpkg ;
+  - os-release XanaOS (ID=debian, VARIANT_ID=xanaos) par dérivation dpkg ;
   - thème Plymouth « Code Lyoko LUKS » (démarrage, arrêt, saisie LUKS) ;
   - thème SDDM KDE-Story-Blue-SDDM-6 et clavier virtuel ;
   - fond d'écran dynamique Plasma « XANA Supercalculateur » (KSystemStats) ;
