@@ -22,7 +22,7 @@ l’usage quotidien en deux bureaux : un bureau **Travail** et un bureau **Jeu**
   adapté au GPU, disque `/games` dédié ;
 - réglages bas niveau documentés et réversibles (zram zstd, écriture différée,
   ordonnanceur d’E/S, `preempt=full`, `vm.max_map_count`, audio faible
-  latence) — voir `TUNING.md` ;
+  latence) — voir [`TUNING.md`](packages/xanaos-tuning/usr/share/doc/xanaos-tuning/TUNING.md) ;
 - identité XanaOS : os-release, Plymouth « Code Lyoko LUKS », thème SDDM
   KDE-Story-Blue, fond dynamique « XANA Supercalculateur » (KSystemStats),
   menus de démarrage du Live ;
