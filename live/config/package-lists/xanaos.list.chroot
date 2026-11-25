@@ -18,8 +18,21 @@ pipewire-audio
 # Machines virtuelles
 qemu-guest-agent
 
-# GRUB BIOS (grub-install hors ligne depuis l'installateur)
+# Chargeurs posés hors ligne par l'installateur (bootloader-config) : les
+# paquets grub-pc / grub-efi-amd64 sont téléchargés à part (hook 0100), mais
+# leurs dépendances doivent être dans le SquashFS copié vers la cible.
 grub-pc-bin
+grub-efi-amd64-bin
+grub2-common
+efibootmgr
+# Secure Boot : shim et GRUB signés par Debian (+ mokutil en dépendance)
+grub-efi-amd64-signed
+shim-signed
+
+# Clavier de la console et de l'invite LUKS de l'initramfs (AZERTY) :
+# recommandés par cryptsetup-initramfs, que dpkg -i n'installe pas.
+console-setup
+kbd
 
 # XanaOS (xanaos-branding, xanaos-media et xanaos-tuning suivent en dépendances)
 xanaos-desktop
