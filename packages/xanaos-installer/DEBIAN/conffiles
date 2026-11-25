@@ -21,6 +21,7 @@
 /etc/calamares/modules/users.conf
 /etc/calamares/modules/welcome.conf
 /etc/calamares/settings.conf
+/etc/sddm.conf.d/xanaos-live-relogin.conf
 /etc/xdg/autostart/xanaos-welcome.desktop
 /etc/xdg/kscreenlockerrc
 /etc/xdg/plasma-welcomerc
