@@ -1,0 +1,17 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "XanaOS"
+            }
+        ],
+        "Category": "",
+        "Description": "Breeze Dark with the XanaOS logo on application menus",
+        "Description[fr]": "Breeze sombre avec le logo XanaOS sur les menus d'applications",
+        "Id": "org.xanaos.desktop",
+        "License": "GPL-2.0-or-later",
+        "Name": "XanaOS",
+        "Website": "https://git.joycraft.fr/The_booth/XanaOS"
+    }
+}

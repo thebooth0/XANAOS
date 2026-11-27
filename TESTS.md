@@ -111,6 +111,11 @@ Pour chaque scénario :
 - [ ] Firefox ESR : extensions, contenu sponsorisé désactivé
 - [ ] fastfetch : logo XANA, ligne OS « XanaOS 0.2 (Debian 13 trixie) »
 - [ ] Centre d'information KDE : nom et logo XanaOS
+- [ ] **Nouveau panneau** (clic droit sur le bureau → Ajouter un panneau →
+      Panneau par défaut) : le menu porte le logo XanaOS ; idem en ajoutant
+      les widgets Lanceur d'applications, Menu d'applications et Tableau de
+      bord des applications
+- [ ] Configuration du système → Thème global : « XanaOS » sélectionné
 - [ ] Mise en veille / reprise (machine réelle)
 - [ ] Extinction et redémarrage propres (pas d'attente de 90 s)
 - [ ] Plasma stable : pas de plantage de plasmashell sur une journée d'usage
