@@ -49,5 +49,19 @@ cmp -s "$ROOT/COPYING" "$doc/LICENSE.md" || err "COPYING diffère de $doc/LICENS
 cmp -s "$ROOT/THIRD_PARTY_CREDITS.md" "$doc/THIRD_PARTY_CREDITS.md" \
 	|| err "THIRD_PARTY_CREDITS.md diffère de $doc/THIRD_PARTY_CREDITS.md"
 
+# Scripts Python (client de statistiques, serveur) : syntaxe.
+for f in "$ROOT"/packages/xanaos-telemetry/usr/bin/xanaos-telemetry "$ROOT"/site/stats/*.py; do
+	python3 -c 'import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' "$f" \
+		|| err "syntaxe Python : $f"
+done
+for f in "$ROOT"/packages/*/usr/share/plasma/look-and-feel/*/metadata.json "$ROOT"/site/web/*.json; do
+	python3 -c 'import json, sys; json.load(open(sys.argv[1]))' "$f" 2>/dev/null || err "JSON invalide : $f"
+done
+
+# Le dépôt APT livré par xanaos-archive-keyring et celui de l'installateur.
+grep -q '^Signed-By: /usr/share/keyrings/xanaos-archive-keyring.asc$' \
+	"$ROOT/packages/xanaos-archive-keyring/etc/xanaos/repo.sources" \
+	|| err "repo.sources : Signed-By incorrect"
+
 [ "$fail" -eq 0 ] && echo "Vérifications OK"
 exit "$fail"

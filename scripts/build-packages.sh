@@ -32,11 +32,8 @@ for src in "$ROOT"/packages/xanaos-*/; do
 	rm -rf "$st"
 	mkdir -p "$st"
 	cp -a "$src/." "$st/"
-
-	# Git ne conserve que le bit exécutable : normaliser les droits.
-	find "$st" -type d -exec chmod 0755 {} +
-	find "$st" -type f -perm /111 -exec chmod 0755 {} +
-	find "$st" -type f ! -perm /111 -exec chmod 0644 {} +
+	# Caches Python éventuellement laissés par des essais locaux.
+	find "$st" -name __pycache__ -type d -prune -exec rm -rf {} +
 
 	doc="$st/usr/share/doc/$pkg"
 	mkdir -p "$doc"
@@ -45,6 +42,12 @@ for src in "$ROOT"/packages/xanaos-*/; do
 	for f in "${compress_docs[@]}"; do
 		[ -f "$st/$f" ] && gzip -9n "$st/$f"
 	done
+
+	# Git ne conserve que le bit exécutable : normaliser les droits (après la
+	# création des fichiers générés, qui suivent sinon l'umask).
+	find "$st" -type d -exec chmod 0755 {} +
+	find "$st" -type f -perm /111 -exec chmod 0755 {} +
+	find "$st" -type f ! -perm /111 -exec chmod 0644 {} +
 
 	# DEBIAN/ : version, taille installée, sommes MD5.
 	ctl="$st/DEBIAN/control"

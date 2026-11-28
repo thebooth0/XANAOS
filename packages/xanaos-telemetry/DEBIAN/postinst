@@ -1,0 +1,23 @@
+#!/bin/sh
+set -e
+case "$1" in
+    configure)
+        install -d -m 0755 /var/lib/xanaos-telemetry
+        ;;
+esac
+# Le minuteur est toujours activé ; le service ne fait rien tant que l'envoi
+# n'a pas été autorisé (ConditionPathExists=/var/lib/xanaos-telemetry/actif).
+if [ "$1" = "configure" ] || [ "$1" = "abort-upgrade" ] || [ "$1" = "abort-deconfigure" ] || [ "$1" = "abort-remove" ] ; then
+	deb-systemd-helper unmask 'xanaos-telemetry.timer' >/dev/null || true
+	if deb-systemd-helper --quiet was-enabled 'xanaos-telemetry.timer'; then
+		deb-systemd-helper enable 'xanaos-telemetry.timer' >/dev/null || true
+	else
+		deb-systemd-helper update-state 'xanaos-telemetry.timer' >/dev/null || true
+	fi
+	if [ -d /run/systemd/system ]; then
+		systemctl --system daemon-reload >/dev/null || true
+		deb-systemd-invoke start 'xanaos-telemetry.timer' >/dev/null || true
+	fi
+fi
+
+exit 0

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Statistiques anonymes XanaOS
+Name[en]=XanaOS anonymous statistics
+Comment=Autoriser, voir ou désactiver l'envoi de statistiques anonymes
+Comment[en]=Allow, review or disable anonymous statistics
+Exec=xanaos-telemetry reglages
+Icon=/usr/share/xanaos/logo_xana.png
+Terminal=false
+Categories=Settings;System;
+Keywords=télémétrie;statistiques;vie privée;telemetry;privacy;

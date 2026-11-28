@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mises à jour XanaOS</title>
+<meta name="description" content="Recevoir les corrections et nouvelles versions de XanaOS sur un poste déjà installé.">
+<link rel="icon" href="logo.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="site">
+  <div class="barre">
+    <a class="marque" href="./"><img src="logo.png" alt="" width="34" height="34">XanaOS</a>
+    <nav>
+      <a href="./">Télécharger</a>
+      <a href="mises-a-jour.html" aria-current="page">Mises à jour</a>
+      <a href="statistiques.html">Statistiques</a>
+      <a href="confidentialite.html">Confidentialité</a>
+      <a href="https://git.joycraft.fr/The_booth/XanaOS">Code source</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="accroche">
+    <h1>Mises à jour</h1>
+    <p>Les paquets <code>xanaos-*</code> sont publiés dans un dépôt APT signé. Les
+      corrections arrivent comme les mises à jour Debian : notification de
+      <strong>Discover</strong>, ou <code>sudo apt update &amp;&amp; sudo apt upgrade</code>.</p>
+  </section>
+
+  <h2>Installé depuis une ISO récente</h2>
+  <p>Rien à faire : le dépôt XanaOS est configuré par l'installateur
+    (paquet <code>xanaos-archive-keyring</code>).</p>
+
+  <h2>Installé depuis l'ISO 0.2.0~dev1</h2>
+  <p>Cette première ISO ne connaissait pas encore le dépôt. Ajoutez-le une fois,
+    dans Konsole :</p>
+<pre><code># 1. Clé de signature du dépôt
+curl -fsSL https://git.joycraft.fr/api/packages/The_booth/debian/repository.key \
+  | sudo tee /usr/share/keyrings/xanaos-archive-keyring.asc &gt;/dev/null
+
+# 2. Vérifier l'empreinte : B742 A24E 2849 BF4F CFA4  CEC1 A2EA CACB 19B6 1E29
+gpg --show-keys /usr/share/keyrings/xanaos-archive-keyring.asc
+
+# 3. Déclarer le dépôt
+sudo tee /etc/apt/sources.list.d/xanaos.sources &gt;/dev/null &lt;&lt;'EOF'
+Types: deb
+URIs: https://git.joycraft.fr/api/packages/The_booth/debian
+Suites: trixie
+Components: main
+Signed-By: /usr/share/keyrings/xanaos-archive-keyring.asc
+EOF
+
+# 4. Mettre à jour
+sudo apt update
+sudo apt upgrade</code></pre>
+  <p>La mise à jour installe <code>xanaos-archive-keyring</code>, qui prend ensuite
+    le relais de ces deux fichiers.</p>
+
+  <p class="note info">Les fonds d'écran (<code>xanaos-media</code>) ne sont pas
+    distribués par le dépôt : ceux déjà installés sont conservés.</p>
+
+  <h2>Vérifier</h2>
+<pre><code>apt policy xanaos-desktop     # version installée et version disponible
+xanaos-diag                   # état des réglages XanaOS</code></pre>
+</main>
+
+<footer>
+  <div class="barre">
+    <span>XanaOS — AGPL-3.0-or-later. Projet de fans inspiré de Code Lyoko, sans affiliation.</span>
+    <a href="confidentialite.html">Confidentialité</a>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,15 @@
+#!/bin/sh
+set -e
+if [ "$1" = "remove" ] && [ -d /run/systemd/system ]; then
+	systemctl --system daemon-reload >/dev/null || true
+fi
+if [ "$1" = "purge" ]; then
+	if [ -x "/usr/bin/deb-systemd-helper" ]; then
+		deb-systemd-helper purge 'xanaos-telemetry.timer' >/dev/null || true
+	fi
+	# Identifiant et état locaux. Les données déjà envoyées sont effacées par
+	# « xanaos-telemetry desactiver », ou par le serveur après 180 jours.
+	rm -rf /var/lib/xanaos-telemetry
+fi
+
+exit 0

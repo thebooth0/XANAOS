@@ -10,6 +10,7 @@ state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/xanaos"
 plasma_marker="$state_dir/plasma-firstboot-complete"
 xana_marker="$state_dir/xana-choice-complete"
 gpu_marker="$state_dir/gpu-offer-complete"
+telemetry_marker="$state_dir/telemetry-asked"
 activities_marker="$state_dir/activities-complete"
 install -d -m 0700 "$state_dir"
 is_live=false
@@ -70,4 +71,13 @@ if [[ ! -e "$gpu_marker" && -x "$gpu_setup" ]]; then
         fi
     fi
     touch "$gpu_marker"
+fi
+
+# Statistiques anonymes : une seule question, posée aux administrateurs. Le
+# marqueur est créé avant : fermer ou ignorer la fenêtre vaut refus, et
+# l'envoi reste désactivé (par défaut). Réglable ensuite depuis le menu
+# « Statistiques anonymes XanaOS ».
+if [[ ! -e "$telemetry_marker" ]] && command -v xanaos-telemetry >/dev/null 2>&1; then
+    touch "$telemetry_marker"
+    xanaos-telemetry demander || true
 fi

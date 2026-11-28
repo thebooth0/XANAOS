@@ -1,0 +1,16 @@
+#!/bin/sh
+set -e
+src=/etc/xanaos/repo.sources
+dst=/etc/apt/sources.list.d/xanaos.sources
+case "$1" in
+    configure)
+        # Activer le dépôt sur un système démarré uniquement : dans le chroot
+        # live-build, un dépôt injoignable ferait échouer « apt update ».
+        if [ -d /run/systemd/system ] && [ ! -d /run/live/medium ] && [ -f "$src" ]; then
+            cp "$src" "$dst"
+            chmod 0644 "$dst"
+        fi
+        ;;
+esac
+
+exit 0

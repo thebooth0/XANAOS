@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>XanaOS</title>
+<meta name="description" content="XanaOS : distribution Linux basée sur Debian 13 et KDE Plasma, avec un bureau Travail, un bureau Jeu et des réglages de performance inspirés de CachyOS.">
+<link rel="icon" href="logo.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="site">
+  <div class="barre">
+    <a class="marque" href="./"><img src="logo.png" alt="" width="34" height="34">XanaOS</a>
+    <nav>
+      <a href="./" aria-current="page">Télécharger</a>
+      <a href="mises-a-jour.html">Mises à jour</a>
+      <a href="statistiques.html">Statistiques</a>
+      <a href="confidentialite.html">Confidentialité</a>
+      <a href="https://git.joycraft.fr/The_booth/XanaOS">Code source</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="accroche">
+    <h1>La stabilité de Debian,<br><span>la réactivité de CachyOS.</span></h1>
+    <p>XanaOS est une distribution Linux communautaire basée sur Debian 13 « trixie »
+      et KDE Plasma. Un bureau <strong>Travail</strong> et un bureau <strong>Jeu</strong>,
+      une couche jeu isolée et des réglages bas niveau documentés.</p>
+  </section>
+
+  <h2 id="telecharger">Télécharger</h2>
+  <div id="versions" class="grille">
+    <div class="carte"><p>Chargement des versions…</p></div>
+  </div>
+  <noscript><p class="note">La liste des versions nécessite JavaScript :
+    voir <a href="releases.json">releases.json</a>.</p></noscript>
+
+  <h3>Vérifier l'image</h3>
+  <p>Comparez l'empreinte SHA-256 de l'ISO téléchargée avec celle indiquée ci-dessus :</p>
+  <pre><code>sha256sum XanaOS-*.iso</code></pre>
+  <p>Testez toujours l'image dans une machine virtuelle avant de l'installer sur un
+    ordinateur. XanaOS est en développement.</p>
+
+  <h2>Ce qu'il y a dedans</h2>
+  <div class="grille">
+    <div class="carte">
+      <h3>Deux bureaux</h3>
+      <p>Activités Plasma « Travail » et « Jeu ». Le mode jeu passe le processeur
+        en performance et peut mettre en pause les applications choisies.</p>
+    </div>
+    <div class="carte">
+      <h3>Couche jeu</h3>
+      <p>Steam, Heroic, Lutris en Flatpak, Proton-CachyOS et GE-Proton via ProtonPlus,
+        MangoHud, Gamescope, pilote NVIDIA adapté à la carte.</p>
+    </div>
+    <div class="carte">
+      <h3>Réglages de latence</h3>
+      <p>zram zstd, écriture différée réduite, ordonnanceur d'E/S par disque,
+        préemption complète : chaque réglage est commenté et réversible.</p>
+    </div>
+    <div class="carte">
+      <h3>Installation sûre</h3>
+      <p>Calamares, chiffrement LUKS2 avec TRIM, GRUB compatible Secure Boot,
+        mises à jour par Discover depuis le dépôt XanaOS.</p>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="barre">
+    <span>XanaOS — AGPL-3.0-or-later. Projet de fans inspiré de Code Lyoko, sans affiliation.</span>
+    <a href="confidentialite.html">Confidentialité</a>
+  </div>
+</footer>
+
+<script src="releases.js"></script>
+</body>
+</html>

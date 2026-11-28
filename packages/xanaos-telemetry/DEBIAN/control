@@ -1,0 +1,17 @@
+Package: xanaos-telemetry
+Priority: optional
+Section: admin
+Maintainer: XanaOS <xanaos@localhost>
+Architecture: all
+Depends: python3, pciutils, systemd, pkexec | policykit-1
+Recommends: kdialog, flatpak
+Homepage: https://git.joycraft.fr/The_booth/XanaOS
+Description: statistiques anonymes de XanaOS (sur accord uniquement)
+ Envoie chaque semaine des statistiques anonymes (version, matériel, usage
+ de la couche jeu, nombre de plantages du bureau) au projet XanaOS, mais
+ seulement si un administrateur l'a autorisé. La question est posée une
+ fois au premier démarrage ; sans réponse, l'envoi reste désactivé.
+ .
+ « xanaos-telemetry apercu » montre exactement ce qui serait envoyé ;
+ « xanaos-telemetry desactiver » arrête l'envoi et efface les données déjà
+ envoyées du serveur.

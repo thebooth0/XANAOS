@@ -1,0 +1,8 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: XanaOS
+Source: https://git.joycraft.fr/The_booth/XanaOS
+
+Files: *
+Copyright: XanaOS contributors
+License: AGPL-3.0-or-later
+Comment: Texte complet dans /usr/share/doc/xanaos/LICENSE.md (xanaos-desktop).

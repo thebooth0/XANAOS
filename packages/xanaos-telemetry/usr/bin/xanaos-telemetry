@@ -1,0 +1,411 @@
+#!/usr/bin/python3
+"""xanaos-telemetry — statistiques anonymes de XanaOS, uniquement sur accord.
+
+  xanaos-telemetry etat         état de l'envoi (désactivé par défaut)
+  xanaos-telemetry apercu       données exactes qui seraient envoyées
+  xanaos-telemetry activer      autoriser l'envoi (root ; pkexec sinon)
+  xanaos-telemetry desactiver   arrêter l'envoi et effacer les données déjà
+                                envoyées (root ; pkexec sinon)
+  xanaos-telemetry envoyer      envoi (service systemd hebdomadaire, root)
+  xanaos-telemetry reglages     fenêtre de réglage (menu des applications)
+  xanaos-telemetry demander     question du premier démarrage
+
+Rien n'est envoyé tant que l'envoi n'a pas été autorisé explicitement : sans
+réponse, il reste désactivé. L'identifiant est aléatoire (pas machine-id), il
+est créé à l'activation et supprimé à la désactivation. Aucun nom, fichier,
+adresse ou contenu n'est collecté ; le serveur déduit le pays de l'adresse IP
+à la réception puis ne la conserve pas.
+"""
+import datetime
+import glob
+import grp
+import json
+import os
+import pwd
+import re
+import shutil
+import subprocess
+import sys
+import urllib.error
+import urllib.request
+import uuid
+
+SCHEMA = 1
+CONF = "/etc/xanaos/telemetry.conf"
+STATE = "/var/lib/xanaos-telemetry"
+ACTIF = os.path.join(STATE, "actif")
+ID_FILE = os.path.join(STATE, "id")
+DERNIER = os.path.join(STATE, "dernier-envoi.json")
+TITRE = "Statistiques anonymes XanaOS"
+
+# Logiciels de jeu suivis (catalogue de xanaos-gaming-setup).
+JEUX = {
+    "com.valvesoftware.Steam": "steam",
+    "com.heroicgameslauncher.hgl": "heroic",
+    "net.lutris.Lutris": "lutris",
+    "com.vysp3r.ProtonPlus": "protonplus",
+    "com.github.Matoking.protontricks": "protontricks",
+    "com.discordapp.Discord": "discord",
+    "org.vinegarhq.Sober": "sober",
+    "org.polymc.PolyMC": "polymc",
+    "org.prismlauncher.PrismLauncher": "prism",
+    "com.usebottles.bottles": "bottles",
+    "org.libretro.RetroArch": "retroarch",
+    "com.obsproject.Studio": "obs",
+}
+LANCEURS = {"steam", "heroic", "lutris"}
+
+# Composants dont les plantages sont comptés (nom de l'exécutable seulement).
+COMPOSANTS = {
+    "plasmashell", "kwin_wayland", "kwin_x11", "Xwayland", "ksmserver",
+    "kded6", "sddm", "sddm-greeter-qt6", "xdg-desktop-portal-kde",
+    "systemsettings", "dolphin", "konsole", "discover", "calamares",
+}
+
+FABRICANTS = {"10de": "NVIDIA", "1002": "AMD", "8086": "Intel"}
+
+
+# --- utilitaires ------------------------------------------------------------
+
+def lire(chemin, defaut=""):
+    try:
+        with open(chemin, encoding="utf-8", errors="replace") as f:
+            return f.read().strip()
+    except OSError:
+        return defaut
+
+
+def cmd(*args, timeout=20):
+    try:
+        r = subprocess.run(args, capture_output=True, text=True, timeout=timeout)
+        return r.stdout if r.returncode == 0 else ""
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+
+
+def conf():
+    valeurs = {"URL": "https://stats.xanaos.org/v1/rapport"}
+    for ligne in lire(CONF).splitlines():
+        ligne = ligne.strip()
+        if ligne and not ligne.startswith("#") and "=" in ligne:
+            cle, val = ligne.split("=", 1)
+            valeurs[cle.strip()] = val.strip().strip('"')
+    # Essais uniquement (serveur local) : XANAOS_TELEMETRY_URL=http://127.0.0.1:8081/v1/rapport
+    if os.environ.get("XANAOS_TELEMETRY_URL"):
+        valeurs["URL"] = os.environ["XANAOS_TELEMETRY_URL"]
+    return valeurs
+
+
+def actif():
+    return os.path.exists(ACTIF) and bool(lire(ID_FILE))
+
+
+def session_live():
+    return os.path.isdir("/run/live/medium")
+
+
+def exiger_root():
+    """Relance la commande avec pkexec (mot de passe administrateur)."""
+    if os.geteuid() == 0:
+        return
+    if shutil.which("pkexec"):
+        os.execvp("pkexec", ["pkexec", os.path.abspath(sys.argv[0])] + sys.argv[1:])
+    sys.exit("Droits administrateur nécessaires (sudo xanaos-telemetry …).")
+
+
+# --- collecte ---------------------------------------------------------------
+
+def os_release():
+    infos = {}
+    for ligne in lire("/etc/os-release").splitlines():
+        if "=" in ligne:
+            cle, val = ligne.split("=", 1)
+            infos[cle] = val.strip('"')
+    return infos
+
+
+def gpus():
+    liste = []
+    for dev in sorted(glob.glob("/sys/bus/pci/devices/*")):
+        if not lire(os.path.join(dev, "class")).startswith("0x03"):
+            continue
+        fab = lire(os.path.join(dev, "vendor")).replace("0x", "")
+        mod = lire(os.path.join(dev, "device")).replace("0x", "")
+        pilote = os.path.basename(os.path.realpath(os.path.join(dev, "driver"))) \
+            if os.path.exists(os.path.join(dev, "driver")) else None
+        nom = ""
+        sortie = cmd("lspci", "-mm", "-s", os.path.basename(dev))
+        champs = re.findall(r'"([^"]*)"', sortie)
+        if len(champs) >= 3:
+            nom = champs[2]
+        liste.append({
+            "fabricant": FABRICANTS.get(fab, "autre"),
+            "id": f"{fab}:{mod}",
+            "modele": nom[:100],
+            "pilote": pilote,
+        })
+    return liste[:4]
+
+
+def secure_boot():
+    fichiers = glob.glob("/sys/firmware/efi/efivars/SecureBoot-8be4df61-*")
+    if not fichiers:
+        return None
+    try:
+        with open(fichiers[0], "rb") as f:
+            donnees = f.read()
+        return len(donnees) >= 5 and donnees[4] == 1
+    except OSError:
+        return None
+
+
+def ram_gio():
+    for ligne in lire("/proc/meminfo").splitlines():
+        if ligne.startswith("MemTotal:"):
+            return round(int(ligne.split()[1]) / 1024 / 1024)
+    return None
+
+
+def processeur():
+    for ligne in lire("/proc/cpuinfo").splitlines():
+        if ligne.startswith("model name"):
+            return ligne.split(":", 1)[1].strip()[:100]
+    return ""
+
+
+def logiciels_jeu():
+    sortie = cmd("flatpak", "list", "--system", "--app", "--columns=application")
+    installes = {JEUX[a] for a in sortie.split() if a in JEUX}
+    return sorted(installes)
+
+
+def mode_jeu_7j():
+    sortie = cmd("journalctl", "--quiet", "--no-pager", "-t", "xanaos-mode",
+                 "--since", "-7d", "-o", "cat")
+    return sum(1 for l in sortie.splitlines() if l.startswith("mode jeu"))
+
+
+def plantages_7j():
+    compte = {}
+    sortie = cmd("coredumpctl", "list", "--no-pager", "--json=short", "--since=-7d")
+    try:
+        entrees = json.loads(sortie) if sortie.strip() else []
+    except ValueError:
+        entrees = []
+    for e in entrees:
+        nom = os.path.basename(str(e.get("exe") or ""))
+        cle = nom if nom in COMPOSANTS else "autre"
+        compte[cle] = compte.get(cle, 0) + 1
+    return compte
+
+
+def version_xanaos():
+    return cmd("dpkg-query", "-W", "-f=${Version}", "xanaos-desktop").strip()[:40]
+
+
+def collecter(identifiant=None):
+    logiciels = logiciels_jeu()
+    infos = os_release()
+    return {
+        "schema": SCHEMA,
+        "id": identifiant or "(créé à l'activation)",
+        "xanaos": version_xanaos(),
+        "systeme": infos.get("PRETTY_NAME", "")[:80],
+        "noyau": os.uname().release[:80],
+        "materiel": {
+            "processeur": processeur(),
+            "coeurs": os.cpu_count(),
+            "ram_gio": ram_gio(),
+            "gpu": gpus(),
+            "demarrage": "uefi" if os.path.isdir("/sys/firmware/efi") else "bios",
+            "secure_boot": secure_boot(),
+        },
+        "usage": {
+            "couche_jeu": bool(LANCEURS & set(logiciels)),
+            "logiciels_jeu": logiciels,
+            "mode_jeu_7j": mode_jeu_7j(),
+        },
+        "plantages_7j": plantages_7j(),
+    }
+
+
+# --- commandes --------------------------------------------------------------
+
+def c_etat():
+    if session_live():
+        print("Session Live : aucun envoi.")
+    elif actif():
+        print("Envoi des statistiques anonymes : ACTIVÉ")
+        print(f"Identifiant aléatoire : {lire(ID_FILE)}")
+        d = lire(DERNIER)
+        if d:
+            try:
+                print(f"Dernier envoi : {json.loads(d).get('envoye_le', '?')}")
+            except ValueError:
+                pass
+    else:
+        print("Envoi des statistiques anonymes : désactivé")
+    print(f"Serveur : {conf()['URL']}")
+    return 0
+
+
+def c_apercu():
+    if os.geteuid() != 0:
+        print("# Aperçu sans droits administrateur : les plantages ne sont"
+              " comptés qu'avec « sudo xanaos-telemetry apercu ».", file=sys.stderr)
+    print(json.dumps(collecter(lire(ID_FILE) or None), ensure_ascii=False, indent=2))
+    return 0
+
+
+def c_activer():
+    exiger_root()
+    if session_live():
+        sys.exit("Session Live : l'envoi ne peut pas être activé.")
+    os.makedirs(STATE, mode=0o755, exist_ok=True)
+    if not lire(ID_FILE):
+        with open(ID_FILE, "w") as f:
+            f.write(str(uuid.uuid4()) + "\n")
+    with open(ACTIF, "w") as f:
+        f.write(datetime.datetime.now().astimezone().isoformat(timespec="seconds") + "\n")
+    print("Envoi des statistiques anonymes activé. Merci !")
+    # Premier envoi peu après, puis chaque semaine (xanaos-telemetry.timer).
+    subprocess.run(["systemctl", "start", "--no-block", "xanaos-telemetry.service"],
+                   capture_output=True)
+    return 0
+
+
+def requete(methode, url, corps=None):
+    donnees = json.dumps(corps).encode() if corps is not None else None
+    req = urllib.request.Request(url, data=donnees, method=methode, headers={
+        "Content-Type": "application/json",
+        "User-Agent": f"xanaos-telemetry/{SCHEMA}",
+    })
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return r.status
+
+
+def c_desactiver():
+    exiger_root()
+    identifiant = lire(ID_FILE)
+    for f in (ACTIF, DERNIER):
+        if os.path.exists(f):
+            os.remove(f)
+    efface = False
+    if identifiant:
+        try:
+            requete("DELETE", f"{conf()['URL'].rstrip('/')}/{identifiant}")
+            efface = True
+        except (urllib.error.URLError, OSError) as e:
+            print(f"Le serveur n'a pas pu être joint ({e}) : les données déjà"
+                  " envoyées seront supprimées automatiquement après 180 jours.",
+                  file=sys.stderr)
+        os.remove(ID_FILE)
+    print("Envoi des statistiques anonymes désactivé."
+          + (" Données déjà envoyées effacées du serveur." if efface else ""))
+    return 0
+
+
+def c_envoyer():
+    if os.geteuid() != 0:
+        sys.exit("À lancer par le service xanaos-telemetry (root).")
+    if session_live() or not actif():
+        return 0
+    rapport = collecter(lire(ID_FILE))
+    try:
+        requete("POST", conf()["URL"], rapport)
+    except (urllib.error.URLError, OSError) as e:
+        print(f"Envoi impossible : {e}", file=sys.stderr)
+        return 0  # nouvel essai au prochain passage du minuteur
+    rapport["envoye_le"] = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+    with open(DERNIER, "w") as f:
+        json.dump(rapport, f, ensure_ascii=False, indent=2)
+    return 0
+
+
+def kdialog(*args):
+    if not shutil.which("kdialog"):
+        return 1, ""
+    r = subprocess.run(["kdialog", "--title", TITRE, *args], capture_output=True, text=True)
+    return r.returncode, r.stdout.strip()
+
+
+TEXTE = (
+    "Aidez-nous à améliorer XanaOS en envoyant chaque semaine des statistiques "
+    "<b>anonymes</b> :<ul>"
+    "<li>version de XanaOS et du noyau ;</li>"
+    "<li>matériel : processeur, mémoire, carte graphique et pilote, UEFI/BIOS, Secure Boot ;</li>"
+    "<li>usage : couche jeu et logiciels de jeu installés, nombre de passages en mode jeu ;</li>"
+    "<li>nombre de plantages des composants du bureau (sans aucun contenu) ;</li>"
+    "<li>pays, déduit par le serveur puis l'adresse IP est oubliée.</li></ul>"
+    "Aucun nom, fichier, mot de passe ni historique n'est envoyé. L'identifiant est "
+    "aléatoire et supprimé si vous désactivez l'envoi.<br><br>"
+    "Sans réponse, l'envoi reste <b>désactivé</b>. Vous pourrez changer d'avis dans "
+    "le menu : <i>Statistiques anonymes XanaOS</i>."
+)
+
+
+def montrer_apercu():
+    texte = json.dumps(collecter(lire(ID_FILE) or None), ensure_ascii=False, indent=2)
+    chemin = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "xanaos-telemetry-apercu.json")
+    with open(chemin, "w") as f:
+        f.write(texte + "\n")
+    kdialog("--geometry", "700x600", "--textbox", chemin)
+    os.remove(chemin)
+
+
+def c_demander():
+    """Question unique du premier démarrage (appelée par xanaos-firstboot)."""
+    if session_live() or actif() or os.geteuid() == 0:
+        return 0
+    admins = set()
+    for groupe in ("sudo", "wheel"):
+        try:
+            admins.update(grp.getgrnam(groupe).gr_mem)
+        except KeyError:
+            pass
+    if pwd.getpwuid(os.getuid()).pw_name not in admins:
+        return 0  # seul un administrateur peut décider pour la machine
+    # Fermer la fenêtre ou Échap renvoie le code d'« Annuler » (2) : ce bouton
+    # est donc « Ne pas envoyer », pour qu'ignorer la question vaille refus.
+    while True:
+        code, _ = kdialog("--yes-label", "Autoriser", "--no-label", "Voir les données",
+                          "--cancel-label", "Ne pas envoyer", "--yesnocancel", TEXTE)
+        if code == 1 and shutil.which("kdialog"):
+            montrer_apercu()
+            continue
+        break
+    if code == 0:
+        return subprocess.run(["pkexec", "/usr/bin/xanaos-telemetry", "activer"]).returncode
+    return 0  # refus ou fenêtre fermée : rien n'est envoyé
+
+
+def c_reglages():
+    while True:
+        etat = "activé" if actif() else "désactivé"
+        code, choix = kdialog("--geometry", "560x300", "--radiolist",
+                              f"L'envoi est actuellement <b>{etat}</b>.",
+                              "activer", "Autoriser l'envoi", "off",
+                              "desactiver", "Désactiver et effacer les données envoyées", "off",
+                              "apercu", "Voir les données qui seraient envoyées", "on")
+        if code != 0:
+            return 0
+        if choix == "apercu":
+            montrer_apercu()
+        elif choix in ("activer", "desactiver"):
+            r = subprocess.run(["pkexec", "/usr/bin/xanaos-telemetry", choix],
+                               capture_output=True, text=True)
+            kdialog("--msgbox", (r.stdout or r.stderr or "Annulé.").strip())
+
+
+COMMANDES = {
+    "etat": c_etat, "apercu": c_apercu, "activer": c_activer,
+    "desactiver": c_desactiver, "envoyer": c_envoyer,
+    "demander": c_demander, "reglages": c_reglages,
+}
+
+if __name__ == "__main__":
+    nom = sys.argv[1] if len(sys.argv) > 1 else "etat"
+    if nom not in COMMANDES:
+        print(__doc__)
+        sys.exit(0 if nom in ("-h", "--help", "aide") else 2)
+    sys.exit(COMMANDES[nom]())

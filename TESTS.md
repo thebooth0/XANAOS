@@ -178,6 +178,31 @@ Dans le système installé ou dans un conteneur avec l'`os-release` de la versio
 - [ ] Mise à niveau d'une installation de la version précédente (paquets `xanaos-*`
       mis à jour par apt, conffiles sans question inattendue)
 
+## 13. Mises à jour (dépôt APT XanaOS)
+
+- [ ] Système installé : `/etc/apt/sources.list.d/xanaos.sources` présent,
+      `sudo apt update` sans erreur ni avertissement de signature
+- [ ] Session Live : pas de `xanaos.sources` (dépôt non activé)
+- [ ] Poste installé en 0.2.0~dev1 : procédure de `mises-a-jour.html`, puis
+      `sudo apt upgrade` installe `xanaos-archive-keyring` et la nouvelle version
+- [ ] Discover signale les mises à jour XanaOS après une publication
+- [ ] `xanaos-media` absent du dépôt, fonds d'écran déjà installés conservés
+
+## 14. Statistiques anonymes (xanaos-telemetry)
+
+- [ ] Premier démarrage, compte administrateur : une seule question
+- [ ] **Fermer la fenêtre (croix ou Échap)** : `xanaos-telemetry etat` → désactivé,
+      question non reposée à la connexion suivante
+- [ ] « Voir les données » : affiche le JSON, puis revient à la question
+- [ ] « Autoriser » : mot de passe demandé, `etat` → activé, premier envoi dans
+      `journalctl -u xanaos-telemetry`
+- [ ] Compte non administrateur : aucune question
+- [ ] Session Live : aucune question, `sudo xanaos-telemetry activer` refusé
+- [ ] Menu « Statistiques anonymes XanaOS » : activer, désactiver, aperçu
+- [ ] `sudo xanaos-telemetry desactiver` : données effacées du serveur
+      (`DELETE` 204), identifiant local supprimé
+- [ ] Sans réseau : l'envoi échoue sans erreur visible, réessayé la semaine suivante
+
 ---
 
 ## Campagnes

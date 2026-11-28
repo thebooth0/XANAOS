@@ -1,0 +1,9 @@
+[Unit]
+Description=Purge quotidienne des statistiques XanaOS
+
+[Timer]
+OnCalendar=daily
+Persistent=true
+
+[Install]
+WantedBy=timers.target

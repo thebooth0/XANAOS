@@ -1,0 +1,15 @@
+[Unit]
+Description=Suppression des postes XanaOS sans nouvelles depuis 180 jours
+
+[Service]
+Type=oneshot
+User=xanaos-stats
+Group=xanaos-stats
+WorkingDirectory=/opt/xanaos-stats
+Environment=XANAOS_STATS_DB=/var/lib/xanaos-stats/xanaos-stats.db
+ExecStart=/usr/bin/python3 /opt/xanaos-stats/xanaos_stats.py purger
+StateDirectory=xanaos-stats
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes

@@ -1,0 +1,128 @@
+:root {
+  --fond: #0b0f1c;
+  --fond-carte: #131a2e;
+  --bord: #24304f;
+  --texte: #dfe7f7;
+  --texte-doux: #9aa8c7;
+  --accent: #8e2de2;
+  --accent-clair: #b77cf2;
+  --lyoko: #4fb4ff;
+  --ok: #3ccf91;
+  --alerte: #f0b54a;
+  --rayon: 10px;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--fond);
+  color: var(--texte);
+  font: 16px/1.6 system-ui, -apple-system, "Segoe UI", "Noto Sans", sans-serif;
+}
+
+a { color: var(--lyoko); }
+a:hover { color: var(--accent-clair); }
+
+code, pre {
+  font-family: ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace;
+  font-size: 0.9em;
+}
+code { background: #1b2440; padding: 0.1em 0.35em; border-radius: 4px; }
+pre {
+  background: #0f1527;
+  border: 1px solid var(--bord);
+  border-radius: var(--rayon);
+  padding: 14px 16px;
+  overflow-x: auto;
+  line-height: 1.5;
+}
+pre code { background: none; padding: 0; }
+
+header.site {
+  border-bottom: 1px solid var(--bord);
+  background: linear-gradient(180deg, #121a33 0%, var(--fond) 100%);
+}
+.barre {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.marque {
+  display: flex; align-items: center; gap: 10px;
+  color: var(--texte); text-decoration: none; font-weight: 700; font-size: 1.2rem;
+}
+.marque img { width: 34px; height: 34px; }
+nav { display: flex; gap: 14px; flex-wrap: wrap; margin-left: auto; }
+nav a { color: var(--texte-doux); text-decoration: none; }
+nav a[aria-current="page"], nav a:hover { color: var(--texte); }
+
+main { max-width: 1000px; margin: 0 auto; padding: 24px 16px 64px; }
+
+.accroche { padding: 32px 0 8px; }
+.accroche h1 { font-size: clamp(1.8rem, 5vw, 2.6rem); line-height: 1.2; margin: 0 0 12px; }
+.accroche h1 span { color: var(--accent-clair); }
+.accroche p { color: var(--texte-doux); font-size: 1.1rem; max-width: 46em; margin: 0; }
+
+h2 { margin-top: 2.2em; font-size: 1.4rem; }
+h3 { margin-bottom: 0.3em; }
+
+.grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.carte {
+  background: var(--fond-carte);
+  border: 1px solid var(--bord);
+  border-radius: var(--rayon);
+  padding: 16px 18px;
+}
+.carte h3 { margin-top: 0; }
+.carte p { margin: 0.3em 0; color: var(--texte-doux); }
+
+.bouton {
+  display: inline-block;
+  background: var(--accent);
+  color: #fff;
+  text-decoration: none;
+  padding: 10px 18px;
+  border-radius: 8px;
+  font-weight: 600;
+}
+.bouton:hover { background: #7a1fd0; color: #fff; }
+.bouton.secondaire { background: transparent; border: 1px solid var(--bord); color: var(--texte); }
+
+.note {
+  border-left: 4px solid var(--alerte);
+  background: #1d1a10;
+  padding: 10px 14px;
+  border-radius: 0 var(--rayon) var(--rayon) 0;
+}
+.note.info { border-color: var(--lyoko); background: #0f1a2b; }
+
+.empreinte { word-break: break-all; }
+
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--bord); vertical-align: top; }
+th { color: var(--texte-doux); font-weight: 600; }
+.tableau { overflow-x: auto; }
+
+/* Statistiques */
+.chiffre { font-size: 2.2rem; font-weight: 700; color: var(--accent-clair); line-height: 1.1; }
+.barres { list-style: none; padding: 0; margin: 0; }
+.barres li { display: grid; grid-template-columns: minmax(90px, 38%) 1fr 3.5em; gap: 10px; align-items: center; padding: 3px 0; }
+.barres .libelle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--texte-doux); }
+.barres .piste { background: #1b2440; border-radius: 4px; height: 12px; overflow: hidden; }
+.barres .valeur { background: linear-gradient(90deg, var(--accent), var(--lyoko)); height: 100%; border-radius: 4px; }
+.barres .nombre { text-align: right; font-variant-numeric: tabular-nums; }
+
+footer {
+  border-top: 1px solid var(--bord);
+  color: var(--texte-doux);
+  font-size: 0.9rem;
+}
+footer .barre { justify-content: space-between; }

@@ -1,0 +1,23 @@
+[Unit]
+Description=Serveur de statistiques anonymes XanaOS
+After=network.target
+
+[Service]
+User=xanaos-stats
+Group=xanaos-stats
+WorkingDirectory=/opt/xanaos-stats
+Environment=XANAOS_STATS_DB=/var/lib/xanaos-stats/xanaos-stats.db
+Environment=XANAOS_STATS_ORIGIN=https://xanaos.org
+# Base pays facultative (DB-IP Lite, CC BY 4.0, ou MaxMind GeoLite2) :
+#Environment=XANAOS_STATS_GEOIP=/var/lib/xanaos-stats/pays.mmdb
+# --access-logfile non défini : gunicorn ne journalise aucune requête.
+ExecStart=/usr/bin/gunicorn --bind 127.0.0.1:8081 --workers 2 xanaos_stats:application
+StateDirectory=xanaos-stats
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

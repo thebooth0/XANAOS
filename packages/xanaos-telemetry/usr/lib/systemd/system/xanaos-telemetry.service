@@ -1,0 +1,22 @@
+[Unit]
+Description=Envoi des statistiques anonymes XanaOS (si autorisé)
+# Rien à faire si l'envoi n'a pas été autorisé, ou en session Live.
+ConditionPathExists=/var/lib/xanaos-telemetry/actif
+ConditionPathExists=!/run/live/medium
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/xanaos-telemetry envoyer
+Nice=19
+IOSchedulingClass=idle
+ProtectSystem=strict
+ReadWritePaths=/var/lib/xanaos-telemetry
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6

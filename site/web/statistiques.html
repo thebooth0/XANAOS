@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Statistiques XanaOS</title>
+<meta name="description" content="Statistiques anonymes des postes XanaOS dont l'utilisateur a autorisé l'envoi.">
+<link rel="icon" href="logo.png">
+<link rel="stylesheet" href="style.css">
+<meta name="xanaos-stats" content="https://stats.xanaos.org/v1/resume">
+</head>
+<body>
+<header class="site">
+  <div class="barre">
+    <a class="marque" href="./"><img src="logo.png" alt="" width="34" height="34">XanaOS</a>
+    <nav>
+      <a href="./">Télécharger</a>
+      <a href="mises-a-jour.html">Mises à jour</a>
+      <a href="statistiques.html" aria-current="page">Statistiques</a>
+      <a href="confidentialite.html">Confidentialité</a>
+      <a href="https://git.joycraft.fr/The_booth/XanaOS">Code source</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="accroche">
+    <h1>Statistiques</h1>
+    <p>Postes XanaOS dont l'administrateur a <strong>autorisé</strong> l'envoi de
+      statistiques anonymes, actifs pendant les 30 derniers jours.
+      <a href="confidentialite.html">Ce qui est collecté</a>.</p>
+  </section>
+
+  <div id="stats">
+    <p>Chargement…</p>
+  </div>
+  <noscript><p class="note">Cette page nécessite JavaScript.</p></noscript>
+</main>
+
+<footer>
+  <div class="barre">
+    <span>XanaOS — AGPL-3.0-or-later. Projet de fans inspiré de Code Lyoko, sans affiliation.</span>
+    <a href="confidentialite.html">Confidentialité</a>
+  </div>
+</footer>
+
+<script src="statistiques.js"></script>
+</body>
+</html>

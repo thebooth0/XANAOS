@@ -26,3 +26,7 @@
 /.vscode/
 *~
 .DS_Store
+
+# Caches Python
+__pycache__/
+*.pyc

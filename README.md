@@ -38,7 +38,8 @@ l’usage quotidien en deux bureaux : un bureau **Travail** et un bureau **Jeu**
 |---|---|
 | [`packages/`](packages/) | Les paquets Debian `xanaos-*`, chacun sous la forme de l’arborescence installée plus son dossier `DEBIAN/` |
 | [`live/`](live/) | Configuration [live-build](https://salsa.debian.org/live-team/live-build) de l’ISO (`auto/config`, listes de paquets, hooks, menus de démarrage) |
-| [`scripts/`](scripts/) | Construction des paquets, de l’ISO, vérifications |
+| [`scripts/`](scripts/) | Construction des paquets et de l’ISO, vérifications, publication |
+| [`site/`](site/) | Site `xanaos.org` (`web/`), serveur de statistiques anonymes (`stats/`), déploiement LXC ([`site/DEPLOIEMENT.md`](site/DEPLOIEMENT.md)) |
 | [`VERSION`](VERSION) | Version des paquets et de l’ISO |
 
 ### Les paquets
@@ -52,6 +53,8 @@ l’usage quotidien en deux bureaux : un bureau **Travail** et un bureau **Jeu**
 | `xanaos-infra` | Outils d’administration et de virtualisation, `xanaos-infra-setup` |
 | `xanaos-media` | Fonds d’écran statiques et vidéo (séparé : provenance à établir, voir `MEDIA_PROVENANCE.md`) |
 | `xanaos-installer` | Calamares et ses modules XanaOS ; Live uniquement, retiré du système installé |
+| `xanaos-archive-keyring` | Dépôt APT XanaOS et sa clé : les postes installés reçoivent les mises à jour `xanaos-*` |
+| `xanaos-telemetry` | Statistiques anonymes, **désactivées tant qu’un administrateur ne les a pas autorisées** |
 
 Chaque fichier d’un paquet se trouve dans `packages/<paquet>/` au chemin où il
 sera installé (par exemple `packages/xanaos-gaming/usr/bin/xanaos-mode`). Le
@@ -80,9 +83,10 @@ git lfs install && git lfs pull
 | `make packages` | Construit les `.deb` dans `out/packages/` (sans root) |
 | `make iso` | Construit les paquets puis l’ISO dans `out/` (demande `sudo`) |
 | `make clean` | Supprime `build/` et `out/packages/` (les ISO sont conservées) |
+| `make test` | Tests du serveur de statistiques |
 
 Le résultat porte un nom tel que
-`out/XanaOS-0.2.0-dev1-20261121-2146-amd64.iso`, accompagné de son fichier
+`out/XanaOS-0.2.0-dev2-20261128-2146-amd64.iso`, accompagné de son fichier
 `.sha256`.
 
 ### Tester un paquet sans reconstruire l’ISO
@@ -91,6 +95,25 @@ Le résultat porte un nom tel que
 make packages
 sudo apt install ./out/packages/xanaos-gaming_*_all.deb
 ```
+
+## Publier une mise à jour
+
+Les paquets sont servis par le registre Debian de `git.joycraft.fr` ; les
+postes installés les reçoivent par Discover ou `sudo apt upgrade`.
+
+1. Augmenter la version dans [`VERSION`](VERSION) (par exemple
+   `0.2.0~dev2` → `0.2.0~dev3`) : un poste n’installe une mise à jour que si
+   sa version est plus élevée, et le registre refuse de remplacer une
+   version déjà publiée.
+2. `make publish-essai` : construit et vérifie sans rien envoyer.
+3. `make publish` : vérifications, tests, puis envoi de tous les paquets sauf
+   `xanaos-media` (provenance des médias à établir).
+4. Commiter et pousser.
+
+Les identifiants utilisés sont ceux enregistrés pour Git, ou
+`GITEA_USER`/`GITEA_TOKEN` (jeton avec le droit `write:package`). Les postes
+installés depuis l’ISO 0.2.0~dev1 doivent ajouter le dépôt une fois : voir
+[`site/web/mises-a-jour.html`](site/web/mises-a-jour.html).
 
 ## Tester dans une machine virtuelle
 
@@ -106,7 +129,8 @@ redémarrer sur le système installé.
 
 À la première ouverture de Plasma, chaque compte est configuré
 (`xanaos-firstboot`) : fond XANA, médias, proposition de XANA, du pilote
-NVIDIA recommandé et de la couche jeu. Le guide utilisateur est installé dans
+NVIDIA recommandé et de la couche jeu, puis une seule question sur les
+statistiques anonymes (sans réponse, elles restent désactivées). Le guide utilisateur est installé dans
 `/usr/share/doc/xanaos/README.md` et lié dans `Documents/Guide XanaOS.md`.
 
 | Commande | Usage |
@@ -117,10 +141,12 @@ NVIDIA recommandé et de la couche jeu. Le guide utilisateur est installé dans
 | `sudo xanaos-gpu-setup` | Pilote graphique recommandé |
 | `xanaos-diag` | État effectif des réglages XanaOS |
 | `xanaos-xana-setup` | Télécharger, installer ou lancer XANA |
+| `xanaos-telemetry etat` / `apercu` | État des statistiques anonymes, données exactes qui seraient envoyées |
+| `sudo xanaos-telemetry activer` / `desactiver` | Autoriser l’envoi / l’arrêter et effacer les données envoyées |
 
 ## État du projet
 
-XanaOS est en développement (0.2.0~dev1). Testez toujours l’image dans une
+XanaOS est en développement (0.2.0~dev2). Testez toujours l’image dans une
 machine virtuelle avant de l’utiliser sur une machine physique. Les médias de
 `xanaos-media` n’ont pas de licence établie : ils bloquent une diffusion
 publique de l’ISO tant que leur provenance n’est pas documentée.

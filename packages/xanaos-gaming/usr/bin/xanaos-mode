@@ -142,6 +142,9 @@ enter_game() { # origine : manuel | auto | activite
         return 0
     fi
     echo jeu > "$state/mode"; echo "$origin" > "$state/origine"
+    # Trace locale dans le journal (comptée par xanaos-telemetry, seulement
+    # si l'envoi de statistiques a été autorisé).
+    logger -t xanaos-mode -- "mode jeu ($origin)" 2>/dev/null || true
     # En mode automatique, GameMode règle déjà le profil (gamemode-power).
     if [[ "$origin" != auto && "$PROFIL_PERFORMANCE" == oui ]] && command -v powerprofilesctl >/dev/null 2>&1; then
         powerprofilesctl get > "$state/profil" 2>/dev/null || true

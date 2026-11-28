@@ -1,0 +1,10 @@
+[Unit]
+Description=Envoi hebdomadaire des statistiques anonymes XanaOS (si autorisé)
+
+[Timer]
+OnCalendar=weekly
+RandomizedDelaySec=2d
+Persistent=true
+
+[Install]
+WantedBy=timers.target

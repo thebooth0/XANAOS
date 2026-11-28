@@ -1,0 +1,15 @@
+Package: xanaos-archive-keyring
+Priority: optional
+Section: misc
+Maintainer: XanaOS <xanaos@localhost>
+Architecture: all
+Depends: apt (>= 2.4)
+Homepage: https://git.joycraft.fr/The_booth/XanaOS
+Description: dépôt APT et clé de signature de XanaOS
+ Ajoute le dépôt des paquets xanaos-* (registre Debian de git.joycraft.fr)
+ et sa clé publique, afin que les postes installés reçoivent les
+ corrections et nouvelles versions de XanaOS par les mises à jour
+ habituelles (Discover, apt upgrade).
+ .
+ Le dépôt n'est activé que sur un système démarré (pas dans le chroot de
+ construction de l'ISO) ; l'installateur l'active sur le système cible.

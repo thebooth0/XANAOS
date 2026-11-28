@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Confidentialité XanaOS</title>
+<meta name="description" content="Statistiques anonymes de XanaOS : ce qui est envoyé, quand, et comment l'arrêter.">
+<link rel="icon" href="logo.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="site">
+  <div class="barre">
+    <a class="marque" href="./"><img src="logo.png" alt="" width="34" height="34">XanaOS</a>
+    <nav>
+      <a href="./">Télécharger</a>
+      <a href="mises-a-jour.html">Mises à jour</a>
+      <a href="statistiques.html">Statistiques</a>
+      <a href="confidentialite.html" aria-current="page">Confidentialité</a>
+      <a href="https://git.joycraft.fr/The_booth/XanaOS">Code source</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="accroche">
+    <h1>Confidentialité</h1>
+    <p>XanaOS n'envoie <strong>aucune donnée</strong> sans votre accord. Ce site
+      n'utilise ni cookie, ni traceur, ni service tiers.</p>
+  </section>
+
+  <h2>Statistiques anonymes : seulement si vous l'autorisez</h2>
+  <ul>
+    <li>Au premier démarrage, une seule question est posée à l'administrateur
+      de l'ordinateur.</li>
+    <li><strong>Si la question est ignorée ou fermée, l'envoi reste désactivé.</strong></li>
+    <li>Rien n'est envoyé depuis la session Live.</li>
+    <li>Vous pouvez changer d'avis à tout moment : menu des applications →
+      <em>Statistiques anonymes XanaOS</em>, ou dans Konsole :
+      <code>xanaos-telemetry etat</code>.</li>
+  </ul>
+
+  <h2>Ce qui est envoyé</h2>
+  <p>Une fois par semaine, si vous l'avez autorisé :</p>
+  <div class="tableau">
+  <table>
+    <thead><tr><th>Donnée</th><th>Exemple</th><th>Pourquoi</th></tr></thead>
+    <tbody>
+      <tr><td>Identifiant aléatoire</td><td><code>3f1c…-4a2b</code></td><td>Compter chaque poste une seule fois. Créé à l'activation, sans lien avec le matériel ni avec vous ; supprimé à la désactivation.</td></tr>
+      <tr><td>Versions</td><td>XanaOS 0.2.0, noyau 6.12</td><td>Savoir quelles versions corriger en priorité.</td></tr>
+      <tr><td>Matériel</td><td>Ryzen 7 3800X, 48 Gio, RTX 3050 (pilote nvidia), UEFI, Secure Boot</td><td>Tester les pilotes et le démarrage sur le matériel réellement utilisé.</td></tr>
+      <tr><td>Usage XanaOS</td><td>couche jeu installée, Steam et Heroic, mode jeu utilisé 2 fois</td><td>Savoir quelles fonctions sont utilisées.</td></tr>
+      <tr><td>Plantages du bureau</td><td>plasmashell : 3 fois</td><td>Repérer les bugs. Seul le nombre est envoyé, jamais le contenu du plantage.</td></tr>
+      <tr><td>Pays</td><td>FR</td><td>Déduit par le serveur à la réception ; l'adresse IP est ensuite oubliée.</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>Ne sont <strong>jamais</strong> envoyés : nom, identifiant de compte, nom de
+    l'ordinateur, adresse IP, fichiers, historique, liste de vos applications
+    hors logiciels de jeu XanaOS, numéros de série.</p>
+  <p>Pour voir exactement ce que votre poste enverrait :</p>
+  <pre><code>xanaos-telemetry apercu</code></pre>
+
+  <h2>Conservation et effacement</h2>
+  <ul>
+    <li>Le serveur ne garde que le <strong>dernier</strong> rapport de chaque poste.</li>
+    <li>Un poste qui n'envoie plus rien est effacé après <strong>180 jours</strong>.</li>
+    <li>Désactiver l'envoi efface immédiatement les données du poste sur le
+      serveur : <code>xanaos-telemetry desactiver</code>.</li>
+    <li>Le serveur ne journalise pas les adresses IP.</li>
+    <li>Les chiffres publiés (<a href="statistiques.html">Statistiques</a>) ne montrent
+      que des groupes d'au moins 5 postes.</li>
+  </ul>
+
+  <h2>Code source</h2>
+  <p>Le client (<code>packages/xanaos-telemetry</code>) et le serveur
+    (<code>site/stats</code>) sont publics :
+    <a href="https://git.joycraft.fr/The_booth/XanaOS">git.joycraft.fr/The_booth/XanaOS</a>.</p>
+</main>
+
+<footer>
+  <div class="barre">
+    <span>XanaOS — AGPL-3.0-or-later. Projet de fans inspiré de Code Lyoko, sans affiliation.</span>
+    <a href="confidentialite.html">Confidentialité</a>
+  </div>
+</footer>
+</body>
+</html>
