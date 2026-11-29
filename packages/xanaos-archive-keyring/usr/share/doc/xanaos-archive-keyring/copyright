@@ -1,10 +1,10 @@
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: XanaOS
-Source: https://git.joycraft.fr/The_booth/XanaOS
+Source: https://git.xanaos.org/The_booth/XanaOS
 
 Files: *
 Copyright: XanaOS contributors
 License: AGPL-3.0-or-later
 Comment: Texte complet dans /usr/share/doc/xanaos/LICENSE.md (xanaos-desktop).
  La clé publique est générée par le registre de paquets Gitea de
- git.joycraft.fr (empreinte B742A24E2849BF4FCFA4CEC1A2EACACB19B61E29).
+ git.xanaos.org (empreinte F0905FB4923116FD018DDF446A3B4CD25083B51D).

@@ -17,7 +17,7 @@
       <a href="mises-a-jour.html" aria-current="page">Mises à jour</a>
       <a href="statistiques.html">Statistiques</a>
       <a href="confidentialite.html">Confidentialité</a>
-      <a href="https://git.joycraft.fr/The_booth/XanaOS">Code source</a>
+      <a href="https://git.xanaos.org/The_booth/XanaOS">Code source</a>
     </nav>
   </div>
 </header>
@@ -38,16 +38,16 @@
   <p>Cette première ISO ne connaissait pas encore le dépôt. Ajoutez-le une fois,
     dans Konsole :</p>
 <pre><code># 1. Clé de signature du dépôt
-curl -fsSL https://git.joycraft.fr/api/packages/The_booth/debian/repository.key \
+curl -fsSL https://git.xanaos.org/api/packages/The_booth/debian/repository.key \
   | sudo tee /usr/share/keyrings/xanaos-archive-keyring.asc &gt;/dev/null
 
-# 2. Vérifier l'empreinte : B742 A24E 2849 BF4F CFA4  CEC1 A2EA CACB 19B6 1E29
+# 2. Vérifier l'empreinte : F090 5FB4 9231 16FD 018D  DF44 6A3B 4CD2 5083 B51D
 gpg --show-keys /usr/share/keyrings/xanaos-archive-keyring.asc
 
 # 3. Déclarer le dépôt
 sudo tee /etc/apt/sources.list.d/xanaos.sources &gt;/dev/null &lt;&lt;'EOF'
 Types: deb
-URIs: https://git.joycraft.fr/api/packages/The_booth/debian
+URIs: https://git.xanaos.org/api/packages/The_booth/debian
 Suites: trixie
 Components: main
 Signed-By: /usr/share/keyrings/xanaos-archive-keyring.asc

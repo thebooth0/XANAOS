@@ -4,9 +4,9 @@ Section: misc
 Maintainer: XanaOS <xanaos@localhost>
 Architecture: all
 Depends: apt (>= 2.4)
-Homepage: https://git.joycraft.fr/The_booth/XanaOS
+Homepage: https://git.xanaos.org/The_booth/XanaOS
 Description: dépôt APT et clé de signature de XanaOS
- Ajoute le dépôt des paquets xanaos-* (registre Debian de git.joycraft.fr)
+ Ajoute le dépôt des paquets xanaos-* (registre Debian de git.xanaos.org)
  et sa clé publique, afin que les postes installés reçoivent les
  corrections et nouvelles versions de XanaOS par les mises à jour
  habituelles (Discover, apt upgrade).

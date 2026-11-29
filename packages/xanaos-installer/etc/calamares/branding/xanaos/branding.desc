@@ -16,7 +16,7 @@ strings:
     versionedName: XanaOS
     shortVersionedName: XanaOS
     bootloaderEntryName: XanaOS
-    supportUrl: https://git.joycraft.fr/The_booth/XanaOS/issues
+    supportUrl: https://git.xanaos.org/The_booth/XanaOS/issues
 
 images:
     productLogo: logo.png

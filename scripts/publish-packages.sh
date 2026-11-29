@@ -13,7 +13,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 VERSION="$(tr -d '[:space:]' < "$ROOT/VERSION")"
-GITEA="${GITEA_URL:-https://git.joycraft.fr}"
+GITEA="${GITEA_URL:-https://git.xanaos.org}"
 OWNER="${GITEA_OWNER:-The_booth}"
 DIST=trixie
 COMP=main

@@ -72,7 +72,7 @@ Prévoyez 30 Gio d’espace libre et une connexion Internet stable.
 ```bash
 sudo apt install live-build debootstrap xorriso squashfs-tools \
     dosfstools mtools git git-lfs shellcheck
-git clone https://git.joycraft.fr/The_booth/XanaOS.git
+git clone https://git.xanaos.org/The_booth/XanaOS.git
 cd XanaOS
 git lfs install && git lfs pull
 ```
@@ -98,7 +98,7 @@ sudo apt install ./out/packages/xanaos-gaming_*_all.deb
 
 ## Publier une mise à jour
 
-Les paquets sont servis par le registre Debian de `git.joycraft.fr` ; les
+Les paquets sont servis par le registre Debian de `git.xanaos.org` ; les
 postes installés les reçoivent par Discover ou `sudo apt upgrade`.
 
 1. Augmenter la version dans [`VERSION`](VERSION) (par exemple

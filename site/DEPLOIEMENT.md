@@ -14,7 +14,7 @@ base n'est pas exposée par le conteneur web. Chaque conteneur a ses propres
 sauvegardes. Les conteneurs peuvent être non privilégiés.
 
 Le dépôt APT n'a besoin d'aucun conteneur : il est servi par le registre de
-paquets de `git.joycraft.fr` (voir `scripts/publish-packages.sh`).
+paquets de `git.xanaos.org` (voir `scripts/publish-packages.sh`).
 
 ## Proxy HTTPS en amont
 

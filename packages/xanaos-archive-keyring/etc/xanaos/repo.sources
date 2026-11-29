@@ -1,9 +1,9 @@
-# Dépôt APT XanaOS : paquets xanaos-* (registre Debian de git.joycraft.fr).
+# Dépôt APT XanaOS : paquets xanaos-* (registre Debian de git.xanaos.org).
 # Copié dans /etc/apt/sources.list.d/xanaos.sources sur le système installé
 # (installateur, ou postinst de xanaos-archive-keyring). Les mises à jour
 # apparaissent dans Discover et avec « sudo apt update && sudo apt upgrade ».
 Types: deb
-URIs: https://git.joycraft.fr/api/packages/The_booth/debian
+URIs: https://git.xanaos.org/api/packages/The_booth/debian
 Suites: trixie
 Components: main
 Signed-By: /usr/share/keyrings/xanaos-archive-keyring.asc
