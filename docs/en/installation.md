@@ -21,8 +21,10 @@ do not boot an ISO without added UEFI firmware.
 
 ## 1. Download and verify the ISO
 
-Images are published on <https://xanaos.org>, each with a `.sha256` file.
-Check the checksum before writing the stick:
+Images will be published on <https://xanaos.org>, each with a `.sha256` file.
+**No ISO is public yet**: meanwhile, build it yourself with `make iso` (see
+[Development](development.md#building)). Check the checksum before writing the
+stick:
 
 ```bash
 sha256sum -c XanaOS-*-amd64.iso.sha256
@@ -52,7 +54,7 @@ VirtualBox): give it 4 CPUs, 8 GiB of memory and a 50 GiB disk.
 Boot from the stick (F12, F11, F8 or Esc depending on the manufacturer). The
 XanaOS boot menu appears:
 
-![XanaOS Live boot menu](../images/boot-menu.webp)
+![XanaOS Live boot menu](../images/live-menu.webp)
 
 The first entry starts the KDE Plasma Live session, in French by default
 (French keyboard, Europe/Paris time zone); you can change both in the
@@ -65,6 +67,8 @@ UEFI firmware settings.
 Start **Install XanaOS** (*Installer XanaOS*) on the Live desktop. The
 installer (Calamares) asks, in order, for:
 
+![XanaOS installer welcome page](../images/installer.webp)
+
 1. language and region;
 2. keyboard layout;
 3. partitioning:
@@ -74,7 +78,12 @@ installer (Calamares) asks, in order, for:
 4. **encryption** (LUKS2, recommended on a laptop) and file system: ext4 by
    default, Btrfs optional;
 5. your account and the computer name;
-6. a summary: nothing changes before you confirm.
+6. the gaming software to install right away (Steam, Heroic…), optional;
+7. a summary: nothing changes before you confirm.
+
+![Partitioning: erase disk, LUKS2 encryption](../images/installer-partitions.webp)
+
+![Choosing gaming software during installation](../images/installer-games.webp)
 
 With encryption, the “CODE” screen asks for the passphrase at each boot:
 

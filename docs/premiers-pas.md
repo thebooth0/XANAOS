@@ -18,6 +18,10 @@ compte (`xanaos-firstboot`). Chaque compte répond séparément :
 5. une seule question porte sur les statistiques anonymes : sans réponse, elles
    restent désactivées (voir [Vie privée](vie-privee.md)).
 
+![Première connexion : proposition de XANA](images/first-login.webp)
+
+![Question unique sur les statistiques anonymes](images/telemetry.webp)
+
 Refuser une proposition ne provoque aucune erreur ; tout peut être fait plus
 tard avec les commandes ci-dessous.
 
@@ -41,6 +45,8 @@ xanaos-mode work      # revenir au bureau Travail
 xanaos-mode toggle    # l'un ou l'autre (bouton « Mode jeu »)
 xanaos-mode status    # mode actuel et applications en pause
 ```
+
+![Jeux XanaOS : logiciels de jeu et réglages du mode jeu](images/games.webp)
 
 Les applications à mettre en pause se choisissent dans **Jeux XanaOS**
 (`xanaos-games`) ou dans `~/.config/xanaos/mode-jeu.conf`. Une application en

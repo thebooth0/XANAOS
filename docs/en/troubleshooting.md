@@ -29,6 +29,8 @@ GRUB entry:
 **XanaOS — secours (noyau Debian, sans réglages XanaOS)** (rescue: Debian
 kernel, without XanaOS tuning)
 
+![GRUB menu of the installed system, with the rescue entry](../images/grub-menu.webp)
+
 It boots the Debian kernel without the XanaOS performance options. The menu is
 shown for 5 seconds at every boot.
 

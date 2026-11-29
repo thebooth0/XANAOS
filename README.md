@@ -7,7 +7,6 @@
 <p align="center">
   <b>A Debian 13 Linux distribution with KDE Plasma, tuned for gaming, with a Code Lyoko soul.</b><br>
   <a href="https://xanaos.org">Website</a> ·
-  <a href="https://xanaos.org">Download</a> ·
   <a href="docs/en/README.md">Documentation</a> ·
   <a href="https://git.xanaos.org/The_booth/XanaOS/issues">Issues</a> ·
   <a href="README.fr.md">Français</a>
@@ -39,17 +38,25 @@ two desktops: **Work** and **Gaming**.
     <td align="center"><sub>Disk encryption: Code Lyoko LUKS boot screen</sub></td>
   </tr>
   <tr>
-    <td><img src="docs/images/boot-menu.webp" alt="Live boot menu"></td>
-    <td><img src="docs/images/login.webp" alt="Login screen"></td>
+    <td width="50%"><img src="docs/images/installer.webp" alt="XanaOS installer"></td>
+    <td width="50%"><img src="docs/images/installer-games.webp" alt="Gaming software choice in the installer"></td>
   </tr>
   <tr>
-    <td align="center"><sub>Live boot menu</sub></td>
+    <td align="center"><sub>Calamares installer</sub></td>
+    <td align="center"><sub>Gaming software picked during installation</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/games.webp" alt="XanaOS Games window"></td>
+    <td width="50%"><img src="docs/images/login.webp" alt="Login screen"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>XanaOS Games: gaming layer and game mode</sub></td>
     <td align="center"><sub>Login screen (KDE-Story-Blue)</sub></td>
   </tr>
 </table>
 
-The silent presentation video is on the [website](https://xanaos.org/#video)
-(recorded on 0.1).
+Screenshots taken in a virtual machine on XanaOS 0.2 (Debian 13). More in the
+[documentation](docs/en/README.md).
 
 ## Features
 
@@ -59,7 +66,7 @@ The silent presentation video is on the [website](https://xanaos.org/#video)
 | 🎮 **Gaming** | Two Plasma activities and a **game mode** (performance profile, optional app pausing, automatic with GameMode); Steam, Heroic, Lutris, ProtonPlus (Proton-CachyOS, GE-Proton), MangoHud, Gamescope via Flatpak; NVIDIA driver matched to the GPU; dedicated `/games` disk |
 | ⚙️ **Tuning** | zstd zram, write-back limits, I/O scheduler, `preempt=full`, `vm.max_map_count`, low-latency audio — documented and reversible ([TUNING.md](packages/xanaos-tuning/usr/share/doc/xanaos-tuning/TUNING.md), French) |
 | 🔒 **Security** | LUKS2 encryption with TRIM, ext4 or Btrfs, GRUB with Secure Boot (signed Debian shim), rescue boot entry |
-| 🔄 **Updates** | Signed APT repository: `xanaos-*` fixes arrive through Discover or `apt upgrade`, no reinstall |
+| 🔄 **Updates** | Signed APT repository: `xanaos-*` fixes arrive through Discover or `apt full-upgrade`, no reinstall |
 | 🛠️ **Infrastructure** | Optional Podman, Ansible, libvirt/QEMU, virt-manager; Docker CE, OpenTofu and kubectl on demand |
 | 🤖 **XANA** | Optional local voice assistant [XANA](https://git.joycraft.fr/The_booth/XANA), offered on first login |
 | 🕵️ **Privacy** | Anonymous statistics **off until an administrator explicitly allows them** |
@@ -67,8 +74,9 @@ The silent presentation video is on the [website](https://xanaos.org/#video)
 
 ## Quick start
 
-1. Download the ISO from <https://xanaos.org> and check it:
-   `sha256sum -c XanaOS-*-amd64.iso.sha256`.
+1. Get the ISO: no public image yet, so build it with `make iso` (see
+   [Building](#building)); releases will be on <https://xanaos.org>. Check it
+   with `sha256sum -c XanaOS-*-amd64.iso.sha256`.
 2. Write it to a USB stick (8 GB or more) with your distribution’s image
    writer, balenaEtcher or Rufus — or boot it in a VM (4 CPUs, 8 GiB, 50 GiB).
 3. Boot the Live session, then run **Install XanaOS**.

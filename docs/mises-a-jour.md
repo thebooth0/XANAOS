@@ -26,7 +26,10 @@ viennent du dépôt signé `git.xanaos.org`, déclaré dans
 
 Les postes installés avec l’ISO **0.2.0~dev1** doivent l’ajouter une fois :
 la procédure est sur <https://xanaos.org/mises-a-jour.php>. Ensuite, chaque
-correctif arrive par Discover ou `apt`.
+correctif arrive par Discover ou `sudo apt full-upgrade`. Utilisez `full-upgrade` plutôt
+qu’`upgrade` : une version de XanaOS peut ajouter un paquet (par exemple
+`xanaos-telemetry` en 0.2.0~dev2), et `apt upgrade` laisserait alors de côté
+les paquets qui en dépendent.
 
 Ce dépôt ne publie que des paquets indépendants de l’architecture. Si `apt`
 affiche « la source ne prend pas en charge l’architecture i386/amd64 », ajoutez

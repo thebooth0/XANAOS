@@ -26,7 +26,10 @@ package.
 
 Systems installed from the **0.2.0~dev1** ISO must add it once: see
 <https://xanaos.org/mises-a-jour.php>. After that, every fix arrives through
-Discover or `apt`.
+Discover or `sudo apt full-upgrade`. Use `full-upgrade` rather than
+`upgrade`: a XanaOS release may add a package (for example `xanaos-telemetry`
+in 0.2.0~dev2), and `apt upgrade` would then hold back the packages that depend
+on it.
 
 This repository only publishes architecture-independent packages. If `apt`
 reports that the source “doesn’t support architecture i386/amd64”, add the line

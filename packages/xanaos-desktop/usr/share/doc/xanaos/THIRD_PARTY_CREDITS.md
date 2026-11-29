@@ -102,11 +102,11 @@ Debian, CachyOS, KDE, Mozilla, des auteurs des composants cités ou des ayants d
 
 ## Captures de la documentation
 
-Les images de [`docs/images/`](docs/images/) montrent des composants listés
-ci-dessus et gardent leurs licences : `login.webp` est l’aperçu du thème SDDM
-KDE-Story-Blue, `unlock.webp` et `demo.webp` montrent le thème Plymouth Code
-Lyoko LUKS et le fond dynamique XANA (extraits de la vidéo de présentation du
-site), `boot-menu.webp` est le fond du menu de démarrage du Live, `banner.webp`
+Les images de [`docs/images/`](docs/images/) sont des captures de XanaOS 0.2
+réalisées dans une machine virtuelle ; elles montrent des composants listés
+ci-dessus, qui gardent leurs licences (thème SDDM KDE-Story-Blue, thème
+Plymouth Code Lyoko LUKS, fond dynamique XANA, KDE Plasma, Calamares, GRUB).
+`live-menu.webp` est le fond du menu de démarrage du Live et `banner.webp`
 l’illustration d’accueil de `xanaos.org`.
 
 ## Portée de la licence XanaOS

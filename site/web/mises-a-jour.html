@@ -27,7 +27,7 @@
     <h1>Mises à jour</h1>
     <p>Les paquets <code>xanaos-*</code> sont publiés dans un dépôt APT signé. Les
       corrections arrivent comme les mises à jour Debian : notification de
-      <strong>Discover</strong>, ou <code>sudo apt update &amp;&amp; sudo apt upgrade</code>.</p>
+      <strong>Discover</strong>, ou <code>sudo apt update &amp;&amp; sudo apt full-upgrade</code>.</p>
   </section>
 
   <h2>Installé depuis une ISO récente</h2>
@@ -56,7 +56,7 @@ EOF
 
 # 4. Mettre à jour
 sudo apt update
-sudo apt upgrade</code></pre>
+sudo apt full-upgrade</code></pre>
   <p>La mise à jour installe <code>xanaos-archive-keyring</code>, qui prend ensuite
     le relais de ces deux fichiers.</p>
 

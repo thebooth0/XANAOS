@@ -28,6 +28,8 @@ choisissez dans le menu GRUB :
 
 **XanaOS — secours (noyau Debian, sans réglages XanaOS)**
 
+![Menu GRUB du système installé, avec l’entrée de secours](images/grub-menu.webp)
+
 Elle démarre le noyau Debian sans les options de performance XanaOS. Le menu
 reste affiché 5 secondes à chaque démarrage.
 

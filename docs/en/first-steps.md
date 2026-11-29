@@ -18,6 +18,10 @@ On the first Plasma login, XanaOS finishes setting up your account
 5. a single question asks about anonymous statistics: with no answer they stay
    off (see [Privacy](privacy.md)).
 
+![First login: XANA offer](../images/first-login.webp)
+
+![Single question about anonymous statistics](../images/telemetry.webp)
+
 Declining causes no error; everything can be done later with the commands
 below.
 
@@ -42,6 +46,8 @@ xanaos-mode work      # back to the Work desktop
 xanaos-mode toggle    # either one (“Game mode” button)
 xanaos-mode status    # current mode and paused applications
 ```
+
+![XanaOS Games: gaming software and game mode settings](../images/games.webp)
 
 Applications to pause are chosen in **XanaOS Games** (`xanaos-games`) or in
 `~/.config/xanaos/mode-jeu.conf`. A paused application uses no CPU, but does
