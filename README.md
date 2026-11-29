@@ -1,157 +1,178 @@
 # XanaOS
 
-XanaOS est une distribution Linux communautaire et expérimentale basée sur
-**Debian 13 « trixie »** et KDE Plasma. Elle combine la stabilité de Debian
-avec des réglages de latence et de performance inspirés de CachyOS, et sépare
-l’usage quotidien en deux bureaux : un bureau **Travail** et un bureau **Jeu**.
+*English · [Français](README.fr.md)*
 
-> Depuis la version 0.2, XanaOS n’est plus basée sur CachyOS/Arch Linux.
-> L’ancienne version 0.1 (archiso, Limine) reste disponible dans l’historique
-> Git (commit `8cec6b9` et précédents).
+XanaOS is an experimental, community Linux distribution based on
+**Debian 13 “trixie”** and KDE Plasma. It pairs Debian’s stability with
+latency and performance tuning inspired by CachyOS, and splits daily use into
+two desktops: a **Work** desktop and a **Gaming** desktop.
 
-## Fonctionnalités
+> Since version 0.2, XanaOS is no longer based on CachyOS/Arch Linux. The
+> former 0.1 release (archiso, Limine) remains available in the Git history
+> (commit `c6316f2` and earlier).
 
-- environnement Live KDE Plasma (Wayland) et installation avec Calamares ;
-- chiffrement LUKS2 avec TRIM, ext4 par défaut ou Btrfs, GRUB compatible
-  Secure Boot (shim Debian signé) ;
-- **deux activités Plasma**, « Travail » et « Jeu », et un **mode jeu**
-  (`xanaos-mode`) : profil d’énergie « performance », mise en pause facultative
-  des applications choisies, bascule automatique quand GameMode lance un jeu ;
-- couche jeu isolée et désactivable : Steam, Heroic, Lutris, ProtonPlus
-  (Proton-CachyOS, GE-Proton), MangoHud, Gamescope via Flatpak, pilote NVIDIA
-  adapté au GPU, disque `/games` dédié ;
-- réglages bas niveau documentés et réversibles (zram zstd, écriture différée,
-  ordonnanceur d’E/S, `preempt=full`, `vm.max_map_count`, audio faible
-  latence) — voir [`TUNING.md`](packages/xanaos-tuning/usr/share/doc/xanaos-tuning/TUNING.md) ;
-- identité XanaOS : os-release, Plymouth « Code Lyoko LUKS », thème SDDM
-  KDE-Story-Blue, fond dynamique « XANA Supercalculateur » (KSystemStats),
-  menus de démarrage du Live ;
-- Firefox ESR avec extensions intégrées et contenu sponsorisé désactivé ;
-- proposition facultative de télécharger l’assistant
-  [XANA](https://git.joycraft.fr/The_booth/XANA) à la première connexion ;
-- outils d’infrastructure facultatifs (Podman, Ansible, libvirt/QEMU,
-  virt-manager ; Docker CE, OpenTofu et kubectl à la demande).
+Website: <https://xanaos.org> · Main repository: <https://git.xanaos.org/The_booth/XanaOS>
+(mirrored to [GitHub](https://github.com/thebooth0/XANAOS)).
 
-## Organisation du dépôt
+## Features
 
-| Emplacement | Contenu |
+- KDE Plasma (Wayland) Live session, installation with Calamares;
+- LUKS2 encryption with TRIM, ext4 by default or Btrfs, GRUB with Secure Boot
+  (signed Debian shim);
+- **two Plasma activities**, “Work” and “Gaming”, and a **game mode**
+  (`xanaos-mode`): “performance” power profile, optional pausing of chosen
+  applications, automatic switch when GameMode starts a game;
+- isolated, optional gaming layer: Steam, Heroic, Lutris, ProtonPlus
+  (Proton-CachyOS, GE-Proton), MangoHud, Gamescope via Flatpak, NVIDIA driver
+  matched to the GPU, dedicated `/games` disk;
+- documented, reversible low-level tuning (zstd zram, write-back limits,
+  I/O scheduler, `preempt=full`, `vm.max_map_count`, low-latency audio) — see
+  [`TUNING.md`](packages/xanaos-tuning/usr/share/doc/xanaos-tuning/TUNING.md) (French);
+- XanaOS identity: os-release, “Code Lyoko LUKS” Plymouth theme,
+  KDE-Story-Blue SDDM theme, “XANA Supercomputer” dynamic wallpaper
+  (KSystemStats), Live boot menus;
+- Firefox ESR with bundled extensions and sponsored content disabled;
+- optional download of the [XANA](https://git.joycraft.fr/The_booth/XANA)
+  voice assistant on first login;
+- optional infrastructure tools (Podman, Ansible, libvirt/QEMU, virt-manager;
+  Docker CE, OpenTofu and kubectl on demand);
+- signed APT repository: installed systems receive `xanaos-*` updates through
+  Discover or `apt upgrade`;
+- anonymous statistics, **off until an administrator explicitly allows them**.
+
+The system and its documentation are in French first; the website is
+available in six languages.
+
+## Repository layout
+
+| Path | Contents |
 |---|---|
-| [`packages/`](packages/) | Les paquets Debian `xanaos-*`, chacun sous la forme de l’arborescence installée plus son dossier `DEBIAN/` |
-| [`live/`](live/) | Configuration [live-build](https://salsa.debian.org/live-team/live-build) de l’ISO (`auto/config`, listes de paquets, hooks, menus de démarrage) |
-| [`scripts/`](scripts/) | Construction des paquets et de l’ISO, vérifications, publication |
-| [`site/`](site/) | Site `xanaos.org` (`web/`), serveur de statistiques anonymes (`stats/`), déploiement LXC ([`site/DEPLOIEMENT.md`](site/DEPLOIEMENT.md)) |
-| [`VERSION`](VERSION) | Version des paquets et de l’ISO |
+| [`packages/`](packages/) | The `xanaos-*` Debian packages, each as its installed file tree plus a `DEBIAN/` directory |
+| [`live/`](live/) | [live-build](https://salsa.debian.org/live-team/live-build) configuration of the ISO (`auto/config`, package lists, hooks, boot menus) |
+| [`scripts/`](scripts/) | Package and ISO builds, checks, publishing |
+| [`site/`](site/) | Anonymous statistics server (`stats/`), static pages (`web/`), LXC deployment ([`site/DEPLOIEMENT.md`](site/DEPLOIEMENT.md)) |
+| [`VERSION`](VERSION) | Package and ISO version |
 
-### Les paquets
+### Packages
 
-| Paquet | Rôle |
+| Package | Purpose |
 |---|---|
-| `xanaos-branding` | os-release (dérivation dpkg), Plymouth, SDDM, fond dynamique, nom GRUB |
-| `xanaos-desktop` | Réglages Plasma/KWin/KRunner, Firefox ESR, configuration des comptes au premier démarrage, XANA ; les applications sont en *Recommends* |
-| `xanaos-gaming` | `xanaos-mode`, `xanaos-jeux`, `xanaos-gaming-setup`, `xanaos-gpu-setup`, `xanaos-games-disk`, GameMode, Flathub, mises à jour Flatpak |
-| `xanaos-tuning` | zram, sysctl, udev, entrées GRUB, `xanaos-diag`, `xanaos-audio-lowlatency` |
-| `xanaos-infra` | Outils d’administration et de virtualisation, `xanaos-infra-setup` |
-| `xanaos-installer` | Calamares et ses modules XanaOS ; Live uniquement, retiré du système installé |
-| `xanaos-archive-keyring` | Dépôt APT XanaOS et sa clé : les postes installés reçoivent les mises à jour `xanaos-*` |
-| `xanaos-telemetry` | Statistiques anonymes, **désactivées tant qu’un administrateur ne les a pas autorisées** |
+| `xanaos-branding` | os-release (dpkg diversion), Plymouth, SDDM, dynamic wallpaper, GRUB name |
+| `xanaos-desktop` | Plasma/KWin/KRunner defaults, Firefox ESR, first-login account setup, XANA; applications are *Recommends* |
+| `xanaos-gaming` | `xanaos-mode`, `xanaos-jeux`, `xanaos-gaming-setup`, `xanaos-gpu-setup`, `xanaos-games-disk`, GameMode, Flathub, Flatpak updates |
+| `xanaos-tuning` | zram, sysctl, udev, GRUB entries, `xanaos-diag`, `xanaos-audio-lowlatency` |
+| `xanaos-infra` | Administration and virtualization tools, `xanaos-infra-setup` |
+| `xanaos-installer` | Calamares and its XanaOS modules; Live only, removed from the installed system |
+| `xanaos-archive-keyring` | XanaOS APT repository and its signing key |
+| `xanaos-telemetry` | Anonymous statistics, opt-in only |
 
-Chaque fichier d’un paquet se trouve dans `packages/<paquet>/` au chemin où il
-sera installé (par exemple `packages/xanaos-gaming/usr/bin/xanaos-mode`). Le
-dossier `DEBIAN/` contient `control` (sans `Version` ni `Installed-Size`,
-ajoutés au build), `conffiles` et les scripts de maintenance. Les sections
-« Automatically added by dh_… » de ces scripts proviennent de debhelper et
-sont conservées telles quelles.
+Each package file lives in `packages/<package>/` at the path where it will be
+installed (for example `packages/xanaos-gaming/usr/bin/xanaos-mode`). The
+`DEBIAN/` directory holds `control` (without `Version` or `Installed-Size`,
+added at build time), `conffiles` and maintainer scripts. The
+“Automatically added by dh_…” sections of those scripts come from debhelper
+and are kept as is.
 
-## Construire
+## Building
 
-La construction se fait sur **Debian 13** (machine réelle, VM ou conteneur
-privilégié), architecture amd64, avec un compte autorisé à utiliser `sudo`.
-Prévoyez 30 Gio d’espace libre et une connexion Internet stable.
+Builds run on **Debian 13** (bare metal, VM or privileged container), amd64,
+with a `sudo`-enabled account. Plan for 30 GiB of free space and a stable
+Internet connection.
 
 ```bash
 sudo apt install live-build debootstrap xorriso squashfs-tools \
-    dosfstools mtools git git-lfs shellcheck
+    dosfstools mtools git git-lfs shellcheck gitleaks
 git clone https://git.xanaos.org/The_booth/XanaOS.git
 cd XanaOS
 git lfs install && git lfs pull
+make hooks
 ```
 
-| Commande | Effet |
+| Command | Effect |
 |---|---|
-| `make check` | Vérifie la syntaxe des scripts et la cohérence des paquets |
-| `make packages` | Construit les `.deb` dans `out/packages/` (sans root) |
-| `make iso` | Construit les paquets puis l’ISO dans `out/` (demande `sudo`) |
-| `make clean` | Supprime `build/` et `out/packages/` (les ISO sont conservées) |
-| `make test` | Tests du serveur de statistiques |
+| `make check` | Checks script syntax and package consistency |
+| `make packages` | Builds the `.deb` files into `out/packages/` (no root needed) |
+| `make iso` | Builds the packages, then the ISO into `out/` (asks for `sudo`) |
+| `make clean` | Removes `build/` and `out/packages/` (ISOs are kept) |
+| `make test` | Statistics server tests |
+| `make hooks` | Installs the local personal-data check that runs before each `git push` |
+| `make verifier-publication` | Checks the whole history (what `git.xanaos.org` and GitHub receive) |
 
-Le résultat porte un nom tel que
-`out/XanaOS-0.2.0-dev2-20261128-2146-amd64.iso`, accompagné de son fichier
-`.sha256`.
+The output is named like `out/XanaOS-0.2.0-dev2-20261128-2146-amd64.iso`,
+next to its `.sha256` file.
 
-### Tester un paquet sans reconstruire l’ISO
+### Testing a package without rebuilding the ISO
 
 ```bash
 make packages
 sudo apt install ./out/packages/xanaos-gaming_*_all.deb
 ```
 
-## Publier une mise à jour
+## Publishing an update
 
-Les paquets sont servis par le registre Debian de `git.xanaos.org` ; les
-postes installés les reçoivent par Discover ou `sudo apt upgrade`.
+Packages are served by the Debian registry of `git.xanaos.org`; installed
+systems receive them through Discover or `sudo apt upgrade`.
 
-1. Augmenter la version dans [`VERSION`](VERSION) (par exemple
-   `0.2.0~dev2` → `0.2.0~dev3`) : un poste n’installe une mise à jour que si
-   sa version est plus élevée, et le registre refuse de remplacer une
-   version déjà publiée.
-2. `make publish-essai` : construit et vérifie sans rien envoyer.
-3. `make publish` : vérifications, tests, puis envoi de tous les paquets.
-4. Commiter et pousser.
+1. Bump [`VERSION`](VERSION) (for example `0.2.0~dev2` → `0.2.0~dev3`): a
+   system only installs a higher version, and the registry refuses to replace
+   a published one.
+2. `make publish-essai`: builds and checks without uploading anything.
+3. `make publish`: checks, tests, then uploads every package.
+4. Commit and push.
 
-Les identifiants utilisés sont ceux enregistrés pour Git, ou
-`GITEA_USER`/`GITEA_TOKEN` (jeton avec le droit `write:package`). Les postes
-installés depuis l’ISO 0.2.0~dev1 doivent ajouter le dépôt une fois : voir
-[`site/web/mises-a-jour.html`](site/web/mises-a-jour.html).
+Credentials come from Git’s credential store, or `GITEA_USER`/`GITEA_TOKEN`
+(a token with `write:package`). Systems installed from the 0.2.0~dev1 ISO must
+add the repository once: see <https://xanaos.org/mises-a-jour.php>.
 
-## Tester dans une machine virtuelle
+## Testing in a virtual machine
 
 ```bash
 sudo apt install virt-manager qemu-system-x86 ovmf
 ```
 
-Créez une VM avec au moins 4 processeurs, 8 Gio de mémoire et 50 Gio de
-disque. Testez séparément le démarrage BIOS et UEFI. Retirez l’ISO avant de
-redémarrer sur le système installé.
+Create a VM with at least 4 CPUs, 8 GiB of memory and a 50 GiB disk. Test BIOS
+and UEFI boot separately. Remove the ISO before rebooting into the installed
+system.
 
-## Après l’installation
+## After installation
 
-À la première ouverture de Plasma, chaque compte est configuré
-(`xanaos-firstboot`) : fond XANA, médias, proposition de XANA, du pilote
-NVIDIA recommandé et de la couche jeu, puis une seule question sur les
-statistiques anonymes (sans réponse, elles restent désactivées). Le guide utilisateur est installé dans
-`/usr/share/doc/xanaos/README.md` et lié dans `Documents/Guide XanaOS.md`.
+On the first Plasma login, each account is set up (`xanaos-firstboot`): XANA
+wallpaper, optional XANA assistant, recommended NVIDIA driver and gaming
+layer, then a single question about anonymous statistics (no answer means
+they stay off). The user guide is installed in `/usr/share/doc/xanaos/README.md`
+and linked as `Documents/Guide XanaOS.md`.
 
-| Commande | Usage |
+| Command | Use |
 |---|---|
-| `xanaos-mode jeu` / `bureau` / `basculer` | Mode jeu et retour au bureau Travail |
-| `xanaos-jeux` | Interface graphique de la couche jeu |
-| `sudo xanaos-gaming-setup liste` | Logiciels de jeu disponibles et installés |
-| `sudo xanaos-gpu-setup` | Pilote graphique recommandé |
-| `xanaos-diag` | État effectif des réglages XanaOS |
-| `xanaos-xana-setup` | Télécharger, installer ou lancer XANA |
-| `xanaos-telemetry etat` / `apercu` | État des statistiques anonymes, données exactes qui seraient envoyées |
-| `sudo xanaos-telemetry activer` / `desactiver` | Autoriser l’envoi / l’arrêter et effacer les données envoyées |
+| `xanaos-mode jeu` / `bureau` / `basculer` | Game mode, back to the Work desktop, toggle |
+| `xanaos-jeux` | Gaming layer GUI |
+| `sudo xanaos-gaming-setup liste` | Available and installed gaming software |
+| `sudo xanaos-gpu-setup` | Recommended graphics driver |
+| `xanaos-diag` | Effective state of the XanaOS tuning |
+| `xanaos-xana-setup` | Download, install or launch XANA |
+| `xanaos-telemetry etat` / `apercu` | Statistics status, exact data that would be sent |
+| `sudo xanaos-telemetry activer` / `desactiver` | Allow sending / stop and erase the data already sent |
 
-## État du projet
+## Project status
 
-XanaOS est en développement (0.2.0~dev2). Testez toujours l’image dans une
-machine virtuelle avant de l’utiliser sur une machine physique.
+XanaOS is in development (0.2.0~dev2). Always try the image in a virtual
+machine before using it on real hardware.
 
-## Licence
+## Contributing
 
-XanaOS est distribué sous licence AGPL-3.0-or-later (voir [`COPYING`](COPYING)).
-Les composants tiers conservent leur licence : voir
+- The main repository is `git.xanaos.org`; GitHub is a read-only mirror.
+- Commit messages are written in English, short and scoped:
+  `desktop: add XanaOS logo to new panels`.
+- The server rejects any push containing personal files or data
+  (`scripts/verifier-publication.py`); run `make hooks` to get the same check
+  locally.
+- French is welcome in issues and discussions.
+
+## License
+
+XanaOS is distributed under the AGPL-3.0-or-later license (see
+[`COPYING`](COPYING)). Third-party components keep their own licenses: see
 [`THIRD_PARTY_CREDITS.md`](THIRD_PARTY_CREDITS.md).
 
-Projet de fans inspiré de Code Lyoko, sans affiliation avec les ayants droit
-de l’œuvre.
+Fan project inspired by Code Lyoko, not affiliated with the rights holders of
+the series.
