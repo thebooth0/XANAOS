@@ -2,8 +2,12 @@
 # Copié dans /etc/apt/sources.list.d/xanaos.sources sur le système installé
 # (installateur, ou postinst de xanaos-archive-keyring). Les mises à jour
 # apparaissent dans Discover et avec « sudo apt update && sudo apt upgrade ».
+# Architectures: all : les paquets xanaos-* sont indépendants de l'architecture
+# (le registre ne publie que binary-all) ; sans cette ligne, apt signale à
+# chaque mise à jour que amd64 et i386 ne sont pas pris en charge.
 Types: deb
 URIs: https://git.xanaos.org/api/packages/The_booth/debian
 Suites: trixie
 Components: main
+Architectures: all
 Signed-By: /usr/share/keyrings/xanaos-archive-keyring.asc
