@@ -51,7 +51,6 @@ l’usage quotidien en deux bureaux : un bureau **Travail** et un bureau **Jeu**
 | `xanaos-gaming` | `xanaos-mode`, `xanaos-jeux`, `xanaos-gaming-setup`, `xanaos-gpu-setup`, `xanaos-games-disk`, GameMode, Flathub, mises à jour Flatpak |
 | `xanaos-tuning` | zram, sysctl, udev, entrées GRUB, `xanaos-diag`, `xanaos-audio-lowlatency` |
 | `xanaos-infra` | Outils d’administration et de virtualisation, `xanaos-infra-setup` |
-| `xanaos-media` | Fonds d’écran statiques et vidéo (séparé : provenance à établir, voir `MEDIA_PROVENANCE.md`) |
 | `xanaos-installer` | Calamares et ses modules XanaOS ; Live uniquement, retiré du système installé |
 | `xanaos-archive-keyring` | Dépôt APT XanaOS et sa clé : les postes installés reçoivent les mises à jour `xanaos-*` |
 | `xanaos-telemetry` | Statistiques anonymes, **désactivées tant qu’un administrateur ne les a pas autorisées** |
@@ -106,8 +105,7 @@ postes installés les reçoivent par Discover ou `sudo apt upgrade`.
    sa version est plus élevée, et le registre refuse de remplacer une
    version déjà publiée.
 2. `make publish-essai` : construit et vérifie sans rien envoyer.
-3. `make publish` : vérifications, tests, puis envoi de tous les paquets sauf
-   `xanaos-media` (provenance des médias à établir).
+3. `make publish` : vérifications, tests, puis envoi de tous les paquets.
 4. Commiter et pousser.
 
 Les identifiants utilisés sont ceux enregistrés pour Git, ou
@@ -147,9 +145,7 @@ statistiques anonymes (sans réponse, elles restent désactivées). Le guide uti
 ## État du projet
 
 XanaOS est en développement (0.2.0~dev2). Testez toujours l’image dans une
-machine virtuelle avant de l’utiliser sur une machine physique. Les médias de
-`xanaos-media` n’ont pas de licence établie : ils bloquent une diffusion
-publique de l’ISO tant que leur provenance n’est pas documentée.
+machine virtuelle avant de l’utiliser sur une machine physique.
 
 ## Licence
 

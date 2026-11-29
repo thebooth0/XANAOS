@@ -3,8 +3,7 @@
 # Gitea). Les postes installés les reçoivent ensuite par Discover ou
 # « apt upgrade ».
 #
-#   scripts/publish-packages.sh                 tous les paquets sauf xanaos-media
-#   scripts/publish-packages.sh --avec-medias   y compris xanaos-media
+#   scripts/publish-packages.sh                 tous les paquets
 #   scripts/publish-packages.sh --essai         vérifie sans rien envoyer
 #
 # Identifiants : GITEA_USER / GITEA_TOKEN (jeton avec le droit write:package),
@@ -19,28 +18,17 @@ DIST=trixie
 COMP=main
 KEYRING="$ROOT/packages/xanaos-archive-keyring/usr/share/keyrings/xanaos-archive-keyring.asc"
 
-avec_medias=false
 essai=false
 for arg in "$@"; do
 	case "$arg" in
-		--avec-medias) avec_medias=true ;;
 		--essai) essai=true ;;
 		*) echo "Option inconnue : $arg" >&2; exit 2 ;;
 	esac
 done
 
-# La provenance des médias n'est pas établie (MEDIA_PROVENANCE.md) : ils ne
-# sont pas diffusés par défaut.
-if [ "$avec_medias" = true ]; then
-	echo "ATTENTION : xanaos-media sera publié. Licence des médias à vérifier (MEDIA_PROVENANCE.md)." >&2
-fi
-
 "$ROOT/scripts/build-packages.sh" >/dev/null
 debs=()
 for deb in "$ROOT"/out/packages/xanaos-*_"$VERSION"_all.deb; do
-	case "$(basename "$deb")" in
-		xanaos-media_*) [ "$avec_medias" = true ] || continue ;;
-	esac
 	debs+=("$deb")
 done
 

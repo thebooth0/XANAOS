@@ -11,15 +11,6 @@ NOTES="${2:-}"
 URL_BASE="${SITE_URL:-https://xanaos.org}/iso"
 [ -f "$ISO" ] || { echo "ISO introuvable : $ISO" >&2; exit 1; }
 
-# Les fonds d'écran de xanaos-media n'ont pas de licence établie
-# (MEDIA_PROVENANCE.md) : pas de diffusion publique d'une ISO qui les contient.
-paquets="$(xorriso -osirrox on -indev "$ISO" -extract /live/filesystem.packages /dev/stdout 2>/dev/null || true)"
-if grep -q '^xanaos-media[[:space:]]' <<<"$paquets" && [ "${MEDIAS_AUTORISES:-non}" != oui ]; then
-	echo "Cette ISO contient xanaos-media, dont la provenance n'est pas établie." >&2
-	echo "Publication refusée. Documenter MEDIA_PROVENANCE.md puis relancer avec MEDIAS_AUTORISES=oui." >&2
-	exit 1
-fi
-
 nom="$(basename "$ISO")"
 version="$(sed -E 's/^XanaOS-(.*)-[0-9]{8}-[0-9]{4}-amd64\.iso$/\1/; s/-dev/~dev/' <<<"$nom")"
 somme="$(sha256sum "$ISO" | cut -d' ' -f1)"

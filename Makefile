@@ -18,7 +18,7 @@ iso: check
 clean:
 	./scripts/clean.sh
 
-# Dépôt APT : envoie les paquets (sauf xanaos-media) sur git.xanaos.org.
+# Dépôt APT : envoie les paquets sur git.xanaos.org.
 publish: check test
 	./scripts/publish-packages.sh
 

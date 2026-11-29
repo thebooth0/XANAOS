@@ -186,7 +186,7 @@ Dans le système installé ou dans un conteneur avec l'`os-release` de la versio
 - [ ] Poste installé en 0.2.0~dev1 : procédure de `mises-a-jour.html`, puis
       `sudo apt upgrade` installe `xanaos-archive-keyring` et la nouvelle version
 - [ ] Discover signale les mises à jour XanaOS après une publication
-- [ ] `xanaos-media` absent du dépôt, fonds d'écran déjà installés conservés
+- [ ] Fonds d'écran d'anime retirés : rien à copier dans Images/ et Vidéos/ au premier démarrage
 
 ## 14. Statistiques anonymes (xanaos-telemetry)
 

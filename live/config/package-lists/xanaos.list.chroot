@@ -34,7 +34,7 @@ shim-signed
 console-setup
 kbd
 
-# XanaOS (xanaos-branding, xanaos-media et xanaos-tuning suivent en dépendances)
+# XanaOS (xanaos-branding et xanaos-tuning suivent en dépendances)
 xanaos-desktop
 xanaos-gaming
 xanaos-infra

@@ -4,7 +4,6 @@ Section: misc
 Maintainer: XanaOS <xanaos@localhost>
 Architecture: all
 Depends: plymouth, plymouth-themes, sddm, plasma-workspace, plasma-framework, plasma-desktop-data, qml6-module-qt5compat-graphicaleffects, qml6-module-org-kde-kirigami, qml6-module-qtquick-virtualkeyboard, ksystemstats, qml6-module-org-kde-ksysguard, qml6-module-org-kde-plasma-plasma5support, iproute2
-Recommends: xanaos-media
 Suggests: systemd-resolved
 Description: identité visuelle de XanaOS
  Identité de la distribution XanaOS (base Debian 13) :
