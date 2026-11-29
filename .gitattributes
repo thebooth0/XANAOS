@@ -10,3 +10,7 @@
 *.zip filter=lfs diff=lfs merge=lfs -text
 *.xpi filter=lfs diff=lfs merge=lfs -text
 *.ttf filter=lfs diff=lfs merge=lfs -text
+
+# Captures de la documentation : fichiers Git ordinaires, affichés directement
+# par Gitea et GitHub (miroir) sans dépendre de Git LFS ni de son quota.
+docs/images/* -filter -diff -merge -text

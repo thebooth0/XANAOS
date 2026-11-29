@@ -137,6 +137,40 @@ switch_activity() { # nom
         qdbus6 org.kde.ActivityManager /ActivityManager/Activities SetCurrentActivity "$id" >/dev/null 2>&1 || true
 }
 
+current_activity_name() {
+    local id
+    id="$(qdbus6 org.kde.ActivityManager /ActivityManager/Activities CurrentActivity 2>/dev/null)" || return 1
+    qdbus6 org.kde.ActivityManager /ActivityManager/Activities ActivityName "$id" 2>/dev/null
+}
+
+# Fond XanaOS sur le bureau de l'activité « Jeu », une seule fois par compte.
+# xanaos-firstboot applique le fond avant la création de l'activité : le
+# bureau de « Jeu », créé par Plasma à la première visite, gardait le fond
+# KDE. Appelé une fois l'activité « Jeu » affichée ; un fond choisi ensuite
+# par l'utilisateur n'est plus jamais modifié (marqueur).
+style_game_activity() {
+    local marker="${XDG_STATE_HOME:-$HOME/.local/state}/xanaos/activite-jeu-fond"
+    local plugin=org.xanaos.supercomputer n
+    [[ -e "$marker" ]] && return 0
+    [[ -f "/usr/share/plasma/wallpapers/$plugin/metadata.json" ]] || return 0
+    command -v qdbus6 >/dev/null 2>&1 || return 0
+    [[ "$(current_activity_name)" == "$ACTIVITE_JEU" ]] || return 0
+    # Bureaux affichés (écran >= 0) = ceux de l'activité courante.
+    n="$(qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "
+        var all = desktops(), n = 0;
+        for (var i = 0; i < all.length; i++) {
+          var d = all[i];
+          if (d.screen >= 0 && d.wallpaperPlugin == 'org.kde.image') {
+            d.wallpaperPlugin = '$plugin';
+            d.currentConfigGroup = Array('Wallpaper', '$plugin', 'General');
+            n++;
+          }
+        }
+        print(n);" 2>/dev/null)" || return 0
+    [[ "$n" =~ ^[0-9]+$ ]] || return 0
+    mkdir -p "${marker%/*}" && touch "$marker"
+}
+
 current_mode() { cat "$state/mode" 2>/dev/null || echo bureau; }
 
 enter_game() { # origine : manuel | auto | activite
@@ -159,6 +193,7 @@ enter_game() { # origine : manuel | auto | activite
     # resterait sur l'activité de départ.
     if [[ "$origin" == manuel ]]; then switch_activity "$ACTIVITE_JEU"; fi
     if [[ "$origin" != auto ]]; then
+        sleep 1; style_game_activity
         local paused=0
         [[ -s "$state/en-pause" ]] && paused="$(wc -l < "$state/en-pause")"
         notify 'Mode jeu' "Profil performance ; $paused application(s) en pause."
@@ -169,7 +204,14 @@ enter_game() { # origine : manuel | auto | activite
 leave_game() { # origine
     local origin="$1" started
     started="$(cat "$state/origine" 2>/dev/null || true)"
-    [[ "$(current_mode)" == jeu ]] || { echo "Déjà en mode bureau."; return 0; }
+    if [[ "$(current_mode)" != jeu ]]; then
+        # L'état (XDG_RUNTIME_DIR) repart de zéro à chaque session alors que
+        # Plasma rouvre la dernière activité : « work » ramène quand même
+        # sur « Travail ».
+        if [[ "$origin" == manuel ]]; then switch_activity "$ACTIVITE_TRAVAIL"; fi
+        echo "Déjà en mode bureau."
+        return 0
+    fi
     # La fin d'un jeu ne quitte pas un mode jeu demandé à la main.
     if [[ "$origin" == auto && "$started" != auto ]]; then return 0; fi
     resume_apps
@@ -202,6 +244,11 @@ create_activities() {
 # arriver sur « Jeu » = mode jeu, la quitter = mode bureau.
 watch_activities() {
     local line id name previous=''
+    # Début de session : Plasma a pu rouvrir « Jeu » (session fermée en mode
+    # jeu) alors que l'état du mode est neuf. On revient sur « Travail ».
+    if [[ "$(current_activity_name 2>/dev/null)" == "$ACTIVITE_JEU" && "$(current_mode)" != jeu ]]; then
+        switch_activity "$ACTIVITE_TRAVAIL"
+    fi
     dbus-monitor --session \
         "type='signal',interface='org.kde.ActivityManager.Activities',member='CurrentActivityChanged'" |
     while read -r line; do
@@ -210,6 +257,7 @@ watch_activities() {
         name="$(qdbus6 org.kde.ActivityManager /ActivityManager/Activities ActivityName "$id" 2>/dev/null || true)"
         if [[ "$name" == "$ACTIVITE_JEU" ]]; then
             [[ "$(current_mode)" == jeu ]] || enter_game activite
+            style_game_activity
         elif [[ "$previous" == "$ACTIVITE_JEU" ]]; then
             [[ "$(cat "$state/origine" 2>/dev/null)" == auto ]] || leave_game activite
         fi
