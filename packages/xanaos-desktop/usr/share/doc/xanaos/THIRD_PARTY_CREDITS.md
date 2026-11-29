@@ -100,6 +100,15 @@ XanaOS est un projet de fans non officiel, sans affiliation ni approbation de
 Debian, CachyOS, KDE, Mozilla, des auteurs des composants cités ou des ayants droit de
 *Code Lyoko*.
 
+## Captures de la documentation
+
+Les images de [`docs/images/`](docs/images/) montrent des composants listés
+ci-dessus et gardent leurs licences : `login.webp` est l’aperçu du thème SDDM
+KDE-Story-Blue, `unlock.webp` et `demo.webp` montrent le thème Plymouth Code
+Lyoko LUKS et le fond dynamique XANA (extraits de la vidéo de présentation du
+site), `boot-menu.webp` est le fond du menu de démarrage du Live, `banner.webp`
+l’illustration d’accueil de `xanaos.org`.
+
 ## Portée de la licence XanaOS
 
 [`COPYING`](COPYING) s’applique uniquement aux contributions originales

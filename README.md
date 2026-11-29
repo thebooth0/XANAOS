@@ -1,202 +1,125 @@
-# XanaOS
+<p align="center">
+  <img src="docs/images/banner.webp" alt="XanaOS — XANA supercomputer" width="100%">
+</p>
 
-*English · [Français](README.fr.md)*
+<h1 align="center">XanaOS</h1>
+
+<p align="center">
+  <b>A Debian 13 Linux distribution with KDE Plasma, tuned for gaming, with a Code Lyoko soul.</b><br>
+  <a href="https://xanaos.org">Website</a> ·
+  <a href="https://xanaos.org">Download</a> ·
+  <a href="docs/README.md">Documentation</a> ·
+  <a href="https://git.xanaos.org/The_booth/XanaOS/issues">Issues</a> ·
+  <a href="README.fr.md">Français</a>
+</p>
+
+<p align="center">
+  <img src="docs/images/demo.webp" alt="Unlocking the encrypted disk on the “CODE” screen, then the XanaOS desktop" width="720">
+</p>
 
 XanaOS is an experimental, community Linux distribution based on
 **Debian 13 “trixie”** and KDE Plasma. It pairs Debian’s stability with
 latency and performance tuning inspired by CachyOS, and splits daily use into
-two desktops: a **Work** desktop and a **Gaming** desktop.
+two desktops: **Work** and **Gaming**.
 
-> Since version 0.2, XanaOS is no longer based on CachyOS/Arch Linux. The
-> former 0.1 release (archiso, Limine) remains available in the Git history
-> (commit `c6316f2` and earlier).
+> **Status:** in development (0.2.0~dev2). Try it in a virtual machine before
+> using it on real hardware. Since 0.2, XanaOS is no longer based on
+> CachyOS/Arch Linux; the 0.1 release remains in the Git history (commit
+> `c6316f2` and earlier).
 
-Website: <https://xanaos.org> · Main repository: <https://git.xanaos.org/The_booth/XanaOS>
-(mirrored to [GitHub](https://github.com/thebooth0/XANAOS)).
+## Screenshots
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/desktop.webp" alt="Desktop with the dynamic “XANA Supercomputer” wallpaper"></td>
+    <td width="50%"><img src="docs/images/unlock.webp" alt="“CODE” screen for the encrypted disk"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Dynamic “XANA Supercomputer” wallpaper (live system stats)</sub></td>
+    <td align="center"><sub>Disk encryption: Code Lyoko LUKS boot screen</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/boot-menu.webp" alt="Live boot menu"></td>
+    <td><img src="docs/images/login.webp" alt="Login screen"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Live boot menu</sub></td>
+    <td align="center"><sub>Login screen (KDE-Story-Blue)</sub></td>
+  </tr>
+</table>
+
+The silent presentation video is on the [website](https://xanaos.org/#video)
+(recorded on 0.1).
 
 ## Features
 
-- KDE Plasma (Wayland) Live session, installation with Calamares;
-- LUKS2 encryption with TRIM, ext4 by default or Btrfs, GRUB with Secure Boot
-  (signed Debian shim);
-- **two Plasma activities**, “Work” and “Gaming”, and a **game mode**
-  (`xanaos-mode`): “performance” power profile, optional pausing of chosen
-  applications, automatic switch when GameMode starts a game;
-- isolated, optional gaming layer: Steam, Heroic, Lutris, ProtonPlus
-  (Proton-CachyOS, GE-Proton), MangoHud, Gamescope via Flatpak, NVIDIA driver
-  matched to the GPU, dedicated `/games` disk;
-- documented, reversible low-level tuning (zstd zram, write-back limits,
-  I/O scheduler, `preempt=full`, `vm.max_map_count`, low-latency audio) — see
-  [`TUNING.md`](packages/xanaos-tuning/usr/share/doc/xanaos-tuning/TUNING.md) (French);
-- XanaOS identity: os-release, “Code Lyoko LUKS” Plymouth theme,
-  KDE-Story-Blue SDDM theme, “XANA Supercomputer” dynamic wallpaper
-  (KSystemStats), Live boot menus;
-- Firefox ESR with bundled extensions and sponsored content disabled;
-- optional download of the [XANA](https://git.joycraft.fr/The_booth/XANA)
-  voice assistant on first login;
-- optional infrastructure tools (Podman, Ansible, libvirt/QEMU, virt-manager;
-  Docker CE, OpenTofu and kubectl on demand);
-- signed APT repository: installed systems receive `xanaos-*` updates through
-  Discover or `apt upgrade`;
-- anonymous statistics, **off until an administrator explicitly allows them**.
-
-The system and its documentation are in French first; the website is
-available in six languages.
-
-## Repository layout
-
-| Path | Contents |
+| | |
 |---|---|
-| [`packages/`](packages/) | The `xanaos-*` Debian packages, each as its installed file tree plus a `DEBIAN/` directory |
-| [`live/`](live/) | [live-build](https://salsa.debian.org/live-team/live-build) configuration of the ISO (`auto/config`, package lists, hooks, boot menus) |
-| [`scripts/`](scripts/) | Package and ISO builds, checks, publishing |
-| [`site/`](site/) | Anonymous statistics server (`stats/`), static pages (`web/`), LXC deployment ([`site/DEPLOIEMENT.md`](site/DEPLOIEMENT.md)) |
-| [`VERSION`](VERSION) | Package and ISO version |
+| 🖥️ **Desktop** | KDE Plasma (Wayland), Live session, Calamares installer, Firefox ESR without sponsored content |
+| 🎮 **Gaming** | Two Plasma activities and a **game mode** (performance profile, optional app pausing, automatic with GameMode); Steam, Heroic, Lutris, ProtonPlus (Proton-CachyOS, GE-Proton), MangoHud, Gamescope via Flatpak; NVIDIA driver matched to the GPU; dedicated `/games` disk |
+| ⚙️ **Tuning** | zstd zram, write-back limits, I/O scheduler, `preempt=full`, `vm.max_map_count`, low-latency audio — documented and reversible ([TUNING.md](packages/xanaos-tuning/usr/share/doc/xanaos-tuning/TUNING.md), French) |
+| 🔒 **Security** | LUKS2 encryption with TRIM, ext4 or Btrfs, GRUB with Secure Boot (signed Debian shim), rescue boot entry |
+| 🔄 **Updates** | Signed APT repository: `xanaos-*` fixes arrive through Discover or `apt upgrade`, no reinstall |
+| 🛠️ **Infrastructure** | Optional Podman, Ansible, libvirt/QEMU, virt-manager; Docker CE, OpenTofu and kubectl on demand |
+| 🤖 **XANA** | Optional local voice assistant [XANA](https://git.joycraft.fr/The_booth/XANA), offered on first login |
+| 🕵️ **Privacy** | Anonymous statistics **off until an administrator explicitly allows them** |
+| 🧩 **ARM** | Experimental arm64 ISO (UEFI only) |
 
-### Packages
+## Quick start
 
-| Package | Purpose |
+1. Download the ISO from <https://xanaos.org> and check it:
+   `sha256sum -c XanaOS-*-amd64.iso.sha256`.
+2. Write it to a USB stick (8 GB or more) with your distribution’s image
+   writer, balenaEtcher or Rufus — or boot it in a VM (4 CPUs, 8 GiB, 50 GiB).
+3. Boot the Live session, then run **Install XanaOS**.
+
+Requirements: 64-bit CPU, 2 GiB of memory (8 GiB recommended), 30 GiB of disk,
+BIOS or UEFI.
+
+## Documentation
+
+The documentation is written in French; browser translation works well on it.
+
+| Using XanaOS | Contributing |
 |---|---|
-| `xanaos-branding` | os-release (dpkg diversion), Plymouth, SDDM, dynamic wallpaper, GRUB name |
-| `xanaos-desktop` | Plasma/KWin/KRunner defaults, Firefox ESR, first-login account setup, XANA; applications are *Recommends* |
-| `xanaos-gaming` | `xanaos-mode`, `xanaos-games`, `xanaos-gaming-setup`, `xanaos-gpu-setup`, `xanaos-games-disk`, GameMode, Flathub, Flatpak updates |
-| `xanaos-tuning` | zram, sysctl, udev, GRUB entries, `xanaos-diag`, `xanaos-audio-lowlatency` |
-| `xanaos-infra` | Administration and virtualization tools, `xanaos-infra-setup` |
-| `xanaos-installer` | Calamares and its XanaOS modules; Live only, removed from the installed system |
-| `xanaos-archive-keyring` | XanaOS APT repository and its signing key |
-| `xanaos-telemetry` | Anonymous statistics, opt-in only |
+| [Installation](docs/installation.md) | [Development: layout, build, tests, publishing](docs/developpement.md) |
+| [First steps: desktops, game mode, commands](docs/premiers-pas.md) | [Test checklist](TESTS.md) |
+| [Gaming: launchers, Proton, NVIDIA, `/games`](docs/jeux.md) | [Website deployment](site/DEPLOIEMENT.md) |
+| [Updates](docs/mises-a-jour.md) | [System tuning](packages/xanaos-tuning/usr/share/doc/xanaos-tuning/TUNING.md) |
+| [Troubleshooting](docs/depannage.md) · [Privacy](docs/vie-privee.md) | |
 
-Each package file lives in `packages/<package>/` at the path where it will be
-installed (for example `packages/xanaos-gaming/usr/bin/xanaos-mode`). The
-`DEBIAN/` directory holds `control` (without `Version` or `Installed-Size`,
-added at build time), `conffiles` and maintainer scripts. The
-“Automatically added by dh_…” sections of those scripts come from debhelper
-and are kept as is.
+### Common commands
+
+| Command | Use |
+|---|---|
+| `xanaos-mode game` / `work` / `toggle` | Game mode, back to Work, toggle |
+| `xanaos-games` | Gaming layer GUI |
+| `sudo xanaos-gaming-setup list` | Available and installed gaming software |
+| `sudo xanaos-gpu-setup --install` | Recommended graphics driver |
+| `xanaos-diag` | Effective state of the XanaOS tuning |
+| `xanaos-telemetry preview` | Exact data that would be sent (nothing by default) |
 
 ## Building
 
-Builds run on **Debian 13** (bare metal, VM or privileged container), amd64,
-with a `sudo`-enabled account. Plan for 30 GiB of free space and a stable
-Internet connection.
+On Debian 13 (amd64) with `sudo`:
 
 ```bash
 sudo apt install live-build debootstrap xorriso squashfs-tools \
     dosfstools mtools git git-lfs shellcheck gitleaks
-git clone https://git.xanaos.org/The_booth/XanaOS.git
-cd XanaOS
+git clone https://git.xanaos.org/The_booth/XanaOS.git && cd XanaOS
 git lfs install && git lfs pull
-make hooks
+make iso          # or: make packages, make iso-arm64, make check, make test
 ```
 
-| Command | Effect |
-|---|---|
-| `make check` | Checks script syntax and package consistency |
-| `make packages` | Builds the `.deb` files into `out/packages/` (no root needed) |
-| `make iso` | Builds the packages, then the ISO into `out/` (asks for `sudo`) |
-| `make iso-arm64` | Same for the 64-bit ARM ISO (see below) |
-| `make clean` | Removes `build/` and `out/packages/` (ISOs are kept) |
-| `make test` | Statistics server tests |
-| `make hooks` | Installs the local personal-data check that runs before each `git push` |
-| `make check-publication` | Checks the whole history (what `git.xanaos.org` and GitHub receive) |
-
-The output is named like `out/XanaOS-0.2.0-dev2-20261128-2146-amd64.iso`,
-next to its `.sha256` file.
-
-### 64-bit ARM ISO (experimental)
-
-The arm64 ISO boots with **UEFI only** (no BIOS): ARM virtual machines, UEFI
-servers and boards, ARM laptops supported by the Debian kernel. Raspberry Pi
-boards do not boot an ISO without added UEFI firmware.
-
-On an x86 PC, the build emulates the ARM CPU with qemu-user (plan for 1 to
-3 hours):
-
-```bash
-sudo apt install qemu-user-static
-make iso-arm64
-```
-
-Limits on ARM: Steam, Heroic, Lutris, Bottles, Discord, Sober and OBS are
-x86_64-only on Flathub and are not offered; no desktop NVIDIA driver (Mesa
-only); no x86 AppImages in `xanaos-online-setup`. Everything else (Plasma,
-game mode, tuning, infrastructure, APT updates) is the same, since the
-`xanaos-*` packages are architecture-independent.
-
-### Testing a package without rebuilding the ISO
-
-```bash
-make packages
-sudo apt install ./out/packages/xanaos-gaming_*_all.deb
-```
-
-## Publishing an update
-
-Packages are served by the Debian registry of `git.xanaos.org`; installed
-systems receive them through Discover or `sudo apt upgrade`.
-
-1. Bump [`VERSION`](VERSION) (for example `0.2.0~dev2` → `0.2.0~dev3`): a
-   system only installs a higher version, and the registry refuses to replace
-   a published one.
-2. `make publish-dry-run`: builds and checks without uploading anything.
-3. `make publish`: checks, tests, then uploads every package.
-4. Commit and push.
-
-Credentials come from Git’s credential store, or `GITEA_USER`/`GITEA_TOKEN`
-(a token with `write:package`). Systems installed from the 0.2.0~dev1 ISO must
-add the repository once: see <https://xanaos.org/mises-a-jour.php>.
-
-## Testing in a virtual machine
-
-```bash
-sudo apt install virt-manager qemu-system-x86 ovmf
-```
-
-Create a VM with at least 4 CPUs, 8 GiB of memory and a 50 GiB disk. Test BIOS
-and UEFI boot separately. Remove the ISO before rebooting into the installed
-system.
-
-`scripts/test-vm.sh` starts a test VM directly (UEFI + Secure Boot, TPM 2.0).
-For an arm64 ISO it creates an ARM “virt” machine (packages
-`qemu-system-arm qemu-efi-aarch64`); on an x86 PC it is emulated, hence slow:
-
-```bash
-scripts/test-vm.sh out/XanaOS-…-arm64.iso      # Live, then installation
-scripts/test-vm.sh --arm64                     # boots the installed system
-```
-
-## After installation
-
-On the first Plasma login, each account is set up (`xanaos-firstboot`): XANA
-wallpaper, optional XANA assistant, recommended NVIDIA driver and gaming
-layer, then a single question about anonymous statistics (no answer means
-they stay off). The user guide is installed in `/usr/share/doc/xanaos/README.md`
-and linked as `Documents/Guide XanaOS.md`.
-
-| Command | Use |
-|---|---|
-| `xanaos-mode game` / `work` / `toggle` | Game mode, back to the Work desktop, toggle |
-| `xanaos-games` | Gaming layer GUI |
-| `sudo xanaos-gaming-setup list` | Available and installed gaming software |
-| `sudo xanaos-gpu-setup` | Recommended graphics driver |
-| `xanaos-diag` | Effective state of the XanaOS tuning |
-| `xanaos-xana-setup` | Download, install or launch XANA |
-| `xanaos-telemetry status` / `preview` | Statistics status, exact data that would be sent |
-| `sudo xanaos-telemetry enable` / `disable` | Allow sending / stop and erase the data already sent |
-
-## Project status
-
-XanaOS is in development (0.2.0~dev2). Always try the image in a virtual
-machine before using it on real hardware.
+Details, VM testing and publishing: [docs/developpement.md](docs/developpement.md).
 
 ## Contributing
 
-- The main repository is `git.xanaos.org`; GitHub is a read-only mirror.
-- Commit messages are written in English, short and scoped:
-  `desktop: add XanaOS logo to new panels`.
-- The server rejects any push containing personal files or data
-  (`scripts/check-publication.py`); run `make hooks` to get the same check
-  locally.
-- French is welcome in issues and discussions.
+The main repository is <https://git.xanaos.org/The_booth/XanaOS>;
+[GitHub](https://github.com/thebooth0/XANAOS) is a read-only mirror. Commit
+messages are in English (`desktop: add XanaOS logo to new panels`); issues and
+discussions in French are welcome. Run `make hooks` once: the server rejects
+pushes containing personal files or data.
 
 ## License
 
