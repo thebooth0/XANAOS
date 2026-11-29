@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
 # xanaos-gaming-setup — logiciels de jeu de XanaOS (Flatpak, dépôt Flathub).
 #
-#   xanaos-gaming-setup liste                    catalogue et état
+#   xanaos-gaming-setup list                     catalogue et état
 #   xanaos-gaming-setup plan <logiciels…>        montre ce qui serait fait, sans rien faire
-#   xanaos-gaming-setup installer <logiciels…>   montre le plan, demande confirmation, installe
-#   xanaos-gaming-setup etat                     code 0 si Steam et Heroic sont installés
+#   xanaos-gaming-setup install <logiciels…>     montre le plan, demande confirmation, installe
+#   xanaos-gaming-setup status                   code 0 si Steam et Heroic sont installés
 #
 # Logiciels : steam heroic lutris protonplus protontricks bottles discord sober
 #             polymc prism retroarch obs
-# Options : --oui (sans confirmation)  --pause (attend Entrée à la fin)
+# Options : --yes (sans confirmation)  --pause (attend Entrée à la fin)
 #           --installation=NOM (installation Flatpak nommée, utilisée par
 #           l'installateur pour écrire dans le système cible)
-# Interface graphique : xanaos-jeux.
+# Interface graphique : xanaos-games.
 #
 # Ce que fait « installer » et rien d'autre :
 #   1. dépôt Flathub ajouté s'il manque, clé de signature réparée si absente ;
@@ -22,7 +22,8 @@
 #   4. si la partition /games existe : accès en lecture-écriture pour ces
 #      lanceurs. Aucun service, aucun réglage système, aucune mise à jour
 #      d'autres applications.
-# Anciennes options acceptées : --install (steam), --heroic, --extras, --status.
+# Anciennes formes acceptées : liste, installer, etat, --oui ; --install (steam),
+# --heroic, --extras, --status.
 set -Eeuo pipefail
 
 declare -A APP_ID=(
@@ -75,7 +76,7 @@ for a in "$@"; do
         --installation=*) installation="${a#--installation=}" ;;
         -h|--help|aide) usage; exit 0 ;;
         -*) die "option inconnue : $a" ;;
-        *) [[ -n "${APP_ID[$a]:-}" ]] || die "logiciel inconnu : $a (voir « xanaos-gaming-setup liste »)"
+        *) [[ -n "${APP_ID[$a]:-}" ]] || die "logiciel inconnu : $a (voir « xanaos-gaming-setup list »)"
            items+=("$a") ;;
     esac
 done
@@ -103,7 +104,7 @@ liste)
 plan|installer) ;;
 *) usage; exit 2 ;;
 esac
-[[ ${#items[@]} -gt 0 ]] || die "aucun logiciel demandé (voir « xanaos-gaming-setup liste »)"
+[[ ${#items[@]} -gt 0 ]] || die "aucun logiciel demandé (voir « xanaos-gaming-setup list »)"
 
 # Liste finale, sans doublons, ProtonPlus ajouté pour les lanceurs.
 declare -A want=()

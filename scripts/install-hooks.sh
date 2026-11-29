@@ -9,7 +9,7 @@ cat > "$hook" <<HOOK
 # Hook XanaOS : vérification de publication, puis Git LFS. Les deux lisent la
 # liste des références sur l'entrée standard : elle est conservée pour les deux.
 refs="\$(cat)"
-printf '%s\n' "\$refs" | python3 -I "$racine/scripts/verifier-publication.py" --pre-push "\$@" || exit 1
+printf '%s\n' "\$refs" | python3 -I "$racine/scripts/check-publication.py" --pre-push "\$@" || exit 1
 if command -v git-lfs >/dev/null 2>&1; then
   printf '%s\n' "\$refs" | git lfs pre-push "\$@"
 fi

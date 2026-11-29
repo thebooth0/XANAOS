@@ -50,7 +50,7 @@ l’usage quotidien en deux bureaux : un bureau **Travail** et un bureau **Jeu**
 |---|---|
 | `xanaos-branding` | os-release (dérivation dpkg), Plymouth, SDDM, fond dynamique, nom GRUB |
 | `xanaos-desktop` | Réglages Plasma/KWin/KRunner, Firefox ESR, configuration des comptes au premier démarrage, XANA ; les applications sont en *Recommends* |
-| `xanaos-gaming` | `xanaos-mode`, `xanaos-jeux`, `xanaos-gaming-setup`, `xanaos-gpu-setup`, `xanaos-games-disk`, GameMode, Flathub, mises à jour Flatpak |
+| `xanaos-gaming` | `xanaos-mode`, `xanaos-games`, `xanaos-gaming-setup`, `xanaos-gpu-setup`, `xanaos-games-disk`, GameMode, Flathub, mises à jour Flatpak |
 | `xanaos-tuning` | zram, sysctl, udev, entrées GRUB, `xanaos-diag`, `xanaos-audio-lowlatency` |
 | `xanaos-infra` | Outils d’administration et de virtualisation, `xanaos-infra-setup` |
 | `xanaos-installer` | Calamares et ses modules XanaOS ; Live uniquement, retiré du système installé |
@@ -86,7 +86,7 @@ git lfs install && git lfs pull
 | `make clean` | Supprime `build/` et `out/packages/` (les ISO sont conservées) |
 | `make test` | Tests du serveur de statistiques |
 | `make hooks` | Installe le contrôle local des données personnelles avant chaque `git push` |
-| `make verifier-publication` | Vérifie tout l’historique (ce que reçoivent `git.xanaos.org` et GitHub) |
+| `make check-publication` | Vérifie tout l’historique (ce que reçoivent `git.xanaos.org` et GitHub) |
 
 Le résultat porte un nom tel que
 `out/XanaOS-0.2.0-dev2-20261128-2146-amd64.iso`, accompagné de son fichier
@@ -108,7 +108,7 @@ postes installés les reçoivent par Discover ou `sudo apt upgrade`.
    `0.2.0~dev2` → `0.2.0~dev3`) : un poste n’installe une mise à jour que si
    sa version est plus élevée, et le registre refuse de remplacer une
    version déjà publiée.
-2. `make publish-essai` : construit et vérifie sans rien envoyer.
+2. `make publish-dry-run` : construit et vérifie sans rien envoyer.
 3. `make publish` : vérifications, tests, puis envoi de tous les paquets.
 4. Commiter et pousser.
 
@@ -137,14 +137,14 @@ statistiques anonymes (sans réponse, elles restent désactivées). Le guide uti
 
 | Commande | Usage |
 |---|---|
-| `xanaos-mode jeu` / `bureau` / `basculer` | Mode jeu et retour au bureau Travail |
-| `xanaos-jeux` | Interface graphique de la couche jeu |
-| `sudo xanaos-gaming-setup liste` | Logiciels de jeu disponibles et installés |
+| `xanaos-mode game` / `work` / `toggle` | Mode jeu et retour au bureau Travail |
+| `xanaos-games` | Interface graphique de la couche jeu |
+| `sudo xanaos-gaming-setup list` | Logiciels de jeu disponibles et installés |
 | `sudo xanaos-gpu-setup` | Pilote graphique recommandé |
 | `xanaos-diag` | État effectif des réglages XanaOS |
 | `xanaos-xana-setup` | Télécharger, installer ou lancer XANA |
-| `xanaos-telemetry etat` / `apercu` | État des statistiques anonymes, données exactes qui seraient envoyées |
-| `sudo xanaos-telemetry activer` / `desactiver` | Autoriser l’envoi / l’arrêter et effacer les données envoyées |
+| `xanaos-telemetry status` / `preview` | État des statistiques anonymes, données exactes qui seraient envoyées |
+| `sudo xanaos-telemetry enable` / `disable` | Autoriser l’envoi / l’arrêter et effacer les données envoyées |
 
 ## État du projet
 
@@ -156,7 +156,7 @@ machine virtuelle avant de l’utiliser sur une machine physique.
 - Le dépôt principal est `git.xanaos.org` ; [GitHub](https://github.com/thebooth0/XANAOS) en est un miroir.
 - Les messages de commit s’écrivent en anglais (`desktop: add XanaOS logo to new panels`).
 - Le serveur refuse tout push contenant des fichiers ou données personnelles
-  (`scripts/verifier-publication.py`) ; lancez `make hooks` pour le même contrôle en local.
+  (`scripts/check-publication.py`) ; lancez `make hooks` pour le même contrôle en local.
 
 ## Licence
 

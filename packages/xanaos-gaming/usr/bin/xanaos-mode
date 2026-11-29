@@ -1,15 +1,19 @@
 #!/usr/bin/env bash
 # xanaos-mode — mode jeu et mode bureau de XanaOS (par compte utilisateur).
 #
-#   xanaos-mode jeu        profil « performance », pause des applications
-#                          choisies, bascule sur l'activité « Jeu »
-#   xanaos-mode bureau     reprise des applications, profil d'énergie
-#                          précédent, retour sur l'activité « Travail »
-#   xanaos-mode basculer   l'un ou l'autre (bouton « Mode jeu »)
-#   xanaos-mode etat       mode actuel et applications en pause
-#   xanaos-mode applications   applications ouvertes (identifiants à mettre
-#                          dans PAUSE_APPLICATIONS)
-#   xanaos-mode activites  crée les activités Plasma « Travail » et « Jeu »
+#   xanaos-mode game        profil « performance », pause des applications
+#                           choisies, bascule sur l'activité « Jeu »
+#   xanaos-mode work        reprise des applications, profil d'énergie
+#                           précédent, retour sur l'activité « Travail »
+#   xanaos-mode toggle      l'un ou l'autre (bouton « Mode jeu »)
+#   xanaos-mode status      mode actuel et applications en pause
+#   xanaos-mode apps        applications ouvertes (identifiants à mettre
+#                           dans PAUSE_APPLICATIONS)
+#   xanaos-mode activities  crée les activités Plasma « Travail » et « Jeu »
+#
+# Internes : auto-start / auto-end (GameMode), watch-activities (service
+# utilisateur). Les anciennes commandes françaises (jeu, bureau, basculer,
+# etat, activites…) restent acceptées.
 #
 # Réglages : ~/.config/xanaos/mode-jeu.conf (interface : « Jeux XanaOS »).
 # Mettre en pause = geler l'unité systemd de l'application (systemctl --user
@@ -216,28 +220,37 @@ watch_activities() {
     done
 }
 
+# Commandes anglaises ; anciennes formes françaises acceptées (configurations
+# des postes installés en 0.2.0~dev1).
+cmd="${1:-status}"
+case "$cmd" in
+    jeu) cmd=game ;; bureau) cmd=work ;; basculer) cmd=toggle ;; etat) cmd=status ;;
+    applications) cmd=apps ;; activites) cmd=activities ;; suivre-activites) cmd=watch-activities ;;
+    auto-debut) cmd=auto-start ;; auto-fin) cmd=auto-end ;; aide) cmd=--help ;;
+esac
+
 # Une seule transition à la fois (début et fin d'un jeu très court, double
 # clic sur le bouton…).
-case "${1:-etat}" in
-    jeu|bureau|basculer|auto-debut|auto-fin)
+case "$cmd" in
+    game|work|toggle|auto-start|auto-end)
         exec 9> "$state/verrou"
         flock 9 ;;
 esac
 
-case "${1:-etat}" in
-    jeu) enter_game manuel ;;
-    bureau) leave_game manuel ;;
-    basculer) if [[ "$(current_mode)" == jeu ]]; then leave_game manuel; else enter_game manuel; fi ;;
-    auto-debut) if [[ "$PAUSE_PENDANT_UN_JEU" == oui ]]; then enter_game auto; fi ;;
-    auto-fin) leave_game auto ;;
-    suivre-activites) watch_activities ;;
-    activites) create_activities ;;
-    applications)
+case "$cmd" in
+    game) enter_game manuel ;;
+    work) leave_game manuel ;;
+    toggle) if [[ "$(current_mode)" == jeu ]]; then leave_game manuel; else enter_game manuel; fi ;;
+    auto-start) if [[ "$PAUSE_PENDANT_UN_JEU" == oui ]]; then enter_game auto; fi ;;
+    auto-end) leave_game auto ;;
+    watch-activities) watch_activities ;;
+    activities) create_activities ;;
+    apps)
         while read -r u; do printf '%-40s %s\n' "$(app_id "$u")" "$u"; done < <(running_app_units) ;;
-    etat)
+    status)
         echo "Mode : $(current_mode) (origine : $(cat "$state/origine" 2>/dev/null || echo -))"
         echo "Applications à mettre en pause : ${PAUSE_APPLICATIONS:-aucune}"
         if [[ -s "$state/en-pause" ]]; then echo "En pause :"; sed 's/^/  /' "$state/en-pause"; fi ;;
-    -h|--help|aide) sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//' ;;
-    *) echo "Commande inconnue : $1 (voir xanaos-mode aide)" >&2; exit 2 ;;
+    -h|--help) sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//' ;;
+    *) echo "Commande inconnue : $1 (voir xanaos-mode --help)" >&2; exit 2 ;;
 esac

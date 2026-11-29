@@ -8,5 +8,5 @@ marker=/var/lib/xanaos/gaming-apps-pending
 curl -fsS --max-time 20 -o /dev/null https://dl.flathub.org/repo/flathub.flatpakrepo \
     || { echo "Flathub injoignable, nouvel essai plus tard."; exit 0; }
 # shellcheck disable=SC2046
-/usr/sbin/xanaos-gaming-setup installer $(cat "$marker") --oui
+/usr/sbin/xanaos-gaming-setup install $(cat "$marker") --yes
 rm -f "$marker"

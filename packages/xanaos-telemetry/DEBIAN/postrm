@@ -8,7 +8,7 @@ if [ "$1" = "purge" ]; then
 		deb-systemd-helper purge 'xanaos-telemetry.timer' >/dev/null || true
 	fi
 	# Identifiant et état locaux. Les données déjà envoyées sont effacées par
-	# « xanaos-telemetry desactiver », ou par le serveur après 180 jours.
+	# « xanaos-telemetry disable », ou par le serveur après 180 jours.
 	rm -rf /var/lib/xanaos-telemetry
 fi
 

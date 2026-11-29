@@ -1,14 +1,17 @@
 #!/usr/bin/python3
 """xanaos-telemetry — statistiques anonymes de XanaOS, uniquement sur accord.
 
-  xanaos-telemetry etat         état de l'envoi (désactivé par défaut)
-  xanaos-telemetry apercu       données exactes qui seraient envoyées
-  xanaos-telemetry activer      autoriser l'envoi (root ; pkexec sinon)
-  xanaos-telemetry desactiver   arrêter l'envoi et effacer les données déjà
-                                envoyées (root ; pkexec sinon)
-  xanaos-telemetry envoyer      envoi (service systemd hebdomadaire, root)
-  xanaos-telemetry reglages     fenêtre de réglage (menu des applications)
-  xanaos-telemetry demander     question du premier démarrage
+  xanaos-telemetry status    état de l'envoi (désactivé par défaut)
+  xanaos-telemetry preview   données exactes qui seraient envoyées
+  xanaos-telemetry enable    autoriser l'envoi (root ; pkexec sinon)
+  xanaos-telemetry disable   arrêter l'envoi et effacer les données déjà
+                             envoyées (root ; pkexec sinon)
+  xanaos-telemetry send      envoi (service systemd hebdomadaire, root)
+  xanaos-telemetry settings  fenêtre de réglage (menu des applications)
+  xanaos-telemetry ask       question du premier démarrage
+
+Anciennes commandes acceptées : etat, apercu, activer, desactiver, envoyer,
+reglages, demander.
 
 Rien n'est envoyé tant que l'envoi n'a pas été autorisé explicitement : sans
 réponse, il reste désactivé. L'identifiant est aléatoire (pas machine-id), il
@@ -252,7 +255,7 @@ def c_etat():
 def c_apercu():
     if os.geteuid() != 0:
         print("# Aperçu sans droits administrateur : les plantages ne sont"
-              " comptés qu'avec « sudo xanaos-telemetry apercu ».", file=sys.stderr)
+              " comptés qu'avec « sudo xanaos-telemetry preview ».", file=sys.stderr)
     print(json.dumps(collecter(lire(ID_FILE) or None), ensure_ascii=False, indent=2))
     return 0
 
@@ -375,7 +378,7 @@ def c_demander():
             continue
         break
     if code == 0:
-        return subprocess.run(["pkexec", "/usr/bin/xanaos-telemetry", "activer"]).returncode
+        return subprocess.run(["pkexec", "/usr/bin/xanaos-telemetry", "enable"]).returncode
     return 0  # refus ou fenêtre fermée : rien n'est envoyé
 
 
@@ -384,28 +387,32 @@ def c_reglages():
         etat = "activé" if actif() else "désactivé"
         code, choix = kdialog("--geometry", "560x300", "--radiolist",
                               f"L'envoi est actuellement <b>{etat}</b>.",
-                              "activer", "Autoriser l'envoi", "off",
-                              "desactiver", "Désactiver et effacer les données envoyées", "off",
-                              "apercu", "Voir les données qui seraient envoyées", "on")
+                              "enable", "Autoriser l'envoi", "off",
+                              "disable", "Désactiver et effacer les données envoyées", "off",
+                              "preview", "Voir les données qui seraient envoyées", "on")
         if code != 0:
             return 0
-        if choix == "apercu":
+        if choix == "preview":
             montrer_apercu()
-        elif choix in ("activer", "desactiver"):
+        elif choix in ("enable", "disable"):
             r = subprocess.run(["pkexec", "/usr/bin/xanaos-telemetry", choix],
                                capture_output=True, text=True)
             kdialog("--msgbox", (r.stdout or r.stderr or "Annulé.").strip())
 
 
 COMMANDES = {
-    "etat": c_etat, "apercu": c_apercu, "activer": c_activer,
-    "desactiver": c_desactiver, "envoyer": c_envoyer,
-    "demander": c_demander, "reglages": c_reglages,
+    "status": c_etat, "preview": c_apercu, "enable": c_activer,
+    "disable": c_desactiver, "send": c_envoyer,
+    "ask": c_demander, "settings": c_reglages,
 }
+# Anciennes commandes françaises (postes installés en 0.2.0~dev1).
+ALIAS = {"etat": "status", "apercu": "preview", "activer": "enable", "desactiver": "disable",
+         "envoyer": "send", "demander": "ask", "reglages": "settings"}
 
 if __name__ == "__main__":
-    nom = sys.argv[1] if len(sys.argv) > 1 else "etat"
+    nom = sys.argv[1] if len(sys.argv) > 1 else "status"
+    nom = ALIAS.get(nom, nom)
     if nom not in COMMANDES:
         print(__doc__)
-        sys.exit(0 if nom in ("-h", "--help", "aide") else 2)
+        sys.exit(0 if nom in ("-h", "--help") else 2)
     sys.exit(COMMANDES[nom]())

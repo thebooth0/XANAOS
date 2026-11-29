@@ -105,7 +105,7 @@ def run():
 
     env = dict(os.environ, LANG="C.UTF-8", LC_ALL="C.UTF-8")
     cmd = ["stdbuf", "-oL", "-eL", "/usr/sbin/xanaos-gaming-setup", "installer",
-           *apps, "--oui", "--installation=xanaos-target"]
+           *apps, "--yes", "--installation=xanaos-target"]
     libcalamares.utils.debug("Commande : " + " ".join(cmd))
     count = 0
     try:

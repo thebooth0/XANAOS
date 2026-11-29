@@ -1,4 +1,4 @@
-.PHONY: all check test packages iso clean publish publish-essai site publish-iso hooks verifier-publication
+.PHONY: all check test packages iso clean publish publish-dry-run site publish-iso hooks check-publication
 
 all: iso
 
@@ -22,8 +22,8 @@ clean:
 publish: check test
 	./scripts/publish-packages.sh
 
-publish-essai:
-	./scripts/publish-packages.sh --essai
+publish-dry-run:
+	./scripts/publish-packages.sh --dry-run
 
 # Site et ISO : SITE_SERVEUR=root@xanaos-web (voir site/DEPLOIEMENT.md).
 site:
@@ -34,8 +34,8 @@ publish-iso:
 
 # Hook pre-push local : refuse l'envoi de fichiers ou données personnelles.
 hooks:
-	./scripts/installer-hooks.sh
+	./scripts/install-hooks.sh
 
 # Contrôle de tout l'historique (celui que reçoivent git.xanaos.org et GitHub).
-verifier-publication:
-	python3 -I scripts/verifier-publication.py --tout
+check-publication:
+	python3 -I scripts/check-publication.py --all

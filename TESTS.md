@@ -133,12 +133,12 @@ Pour chaque scénario :
 
 ## 8. Couche jeu
 
-- [ ] `xanaos-gaming-setup liste` / `plan steam` / `etat`
-- [ ] `xanaos-jeux` : menu, installation d'un logiciel, réglages du mode jeu
+- [ ] `xanaos-gaming-setup list` / `plan steam` / `status`
+- [ ] `xanaos-games` : menu, installation d'un logiciel, réglages du mode jeu
 - [ ] Steam et Heroic (installés par Calamares) se lancent
 - [ ] Un jeu Proton se lance (Steam) ; MangoHud et Gamescope fonctionnent
-- [ ] `xanaos-mode jeu` → profil performance, activité « Jeu », applis en pause ;
-      `xanaos-mode bureau` → retour à l'état précédent
+- [ ] `xanaos-mode game` → profil performance, activité « Jeu », applis en pause ;
+      `xanaos-mode work` → retour à l'état précédent
 - [ ] Bascule automatique avec GameMode au lancement d'un jeu
 - [ ] `xanaos-games-disk` sur un second disque (VM : ajouter un disque) : `/games` monté au démarrage
 - [ ] Timers Flatpak actifs (`systemctl list-timers 'xanaos-*'`)
@@ -191,15 +191,15 @@ Dans le système installé ou dans un conteneur avec l'`os-release` de la versio
 ## 14. Statistiques anonymes (xanaos-telemetry)
 
 - [ ] Premier démarrage, compte administrateur : une seule question
-- [ ] **Fermer la fenêtre (croix ou Échap)** : `xanaos-telemetry etat` → désactivé,
+- [ ] **Fermer la fenêtre (croix ou Échap)** : `xanaos-telemetry status` → désactivé,
       question non reposée à la connexion suivante
 - [ ] « Voir les données » : affiche le JSON, puis revient à la question
 - [ ] « Autoriser » : mot de passe demandé, `etat` → activé, premier envoi dans
       `journalctl -u xanaos-telemetry`
 - [ ] Compte non administrateur : aucune question
-- [ ] Session Live : aucune question, `sudo xanaos-telemetry activer` refusé
+- [ ] Session Live : aucune question, `sudo xanaos-telemetry enable` refusé
 - [ ] Menu « Statistiques anonymes XanaOS » : activer, désactiver, aperçu
-- [ ] `sudo xanaos-telemetry desactiver` : données effacées du serveur
+- [ ] `sudo xanaos-telemetry disable` : données effacées du serveur
       (`DELETE` 204), identifiant local supprimé
 - [ ] Sans réseau : l'envoi échoue sans erreur visible, réessayé la semaine suivante
 

@@ -131,7 +131,7 @@ class TestServeur(unittest.TestCase):
         db = s.connexion()
         with db:
             db.execute("UPDATE postes SET recu = '2000-01-01'")
-        self.assertEqual(s.purger(db), 1)
+        self.assertEqual(s.purge(db), 1)
         db.close()
         self.assertEqual(self.lignes(), [])
 

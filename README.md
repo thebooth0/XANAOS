@@ -59,7 +59,7 @@ available in six languages.
 |---|---|
 | `xanaos-branding` | os-release (dpkg diversion), Plymouth, SDDM, dynamic wallpaper, GRUB name |
 | `xanaos-desktop` | Plasma/KWin/KRunner defaults, Firefox ESR, first-login account setup, XANA; applications are *Recommends* |
-| `xanaos-gaming` | `xanaos-mode`, `xanaos-jeux`, `xanaos-gaming-setup`, `xanaos-gpu-setup`, `xanaos-games-disk`, GameMode, Flathub, Flatpak updates |
+| `xanaos-gaming` | `xanaos-mode`, `xanaos-games`, `xanaos-gaming-setup`, `xanaos-gpu-setup`, `xanaos-games-disk`, GameMode, Flathub, Flatpak updates |
 | `xanaos-tuning` | zram, sysctl, udev, GRUB entries, `xanaos-diag`, `xanaos-audio-lowlatency` |
 | `xanaos-infra` | Administration and virtualization tools, `xanaos-infra-setup` |
 | `xanaos-installer` | Calamares and its XanaOS modules; Live only, removed from the installed system |
@@ -96,7 +96,7 @@ make hooks
 | `make clean` | Removes `build/` and `out/packages/` (ISOs are kept) |
 | `make test` | Statistics server tests |
 | `make hooks` | Installs the local personal-data check that runs before each `git push` |
-| `make verifier-publication` | Checks the whole history (what `git.xanaos.org` and GitHub receive) |
+| `make check-publication` | Checks the whole history (what `git.xanaos.org` and GitHub receive) |
 
 The output is named like `out/XanaOS-0.2.0-dev2-20261128-2146-amd64.iso`,
 next to its `.sha256` file.
@@ -116,7 +116,7 @@ systems receive them through Discover or `sudo apt upgrade`.
 1. Bump [`VERSION`](VERSION) (for example `0.2.0~dev2` → `0.2.0~dev3`): a
    system only installs a higher version, and the registry refuses to replace
    a published one.
-2. `make publish-essai`: builds and checks without uploading anything.
+2. `make publish-dry-run`: builds and checks without uploading anything.
 3. `make publish`: checks, tests, then uploads every package.
 4. Commit and push.
 
@@ -144,14 +144,14 @@ and linked as `Documents/Guide XanaOS.md`.
 
 | Command | Use |
 |---|---|
-| `xanaos-mode jeu` / `bureau` / `basculer` | Game mode, back to the Work desktop, toggle |
-| `xanaos-jeux` | Gaming layer GUI |
-| `sudo xanaos-gaming-setup liste` | Available and installed gaming software |
+| `xanaos-mode game` / `work` / `toggle` | Game mode, back to the Work desktop, toggle |
+| `xanaos-games` | Gaming layer GUI |
+| `sudo xanaos-gaming-setup list` | Available and installed gaming software |
 | `sudo xanaos-gpu-setup` | Recommended graphics driver |
 | `xanaos-diag` | Effective state of the XanaOS tuning |
 | `xanaos-xana-setup` | Download, install or launch XANA |
-| `xanaos-telemetry etat` / `apercu` | Statistics status, exact data that would be sent |
-| `sudo xanaos-telemetry activer` / `desactiver` | Allow sending / stop and erase the data already sent |
+| `xanaos-telemetry status` / `preview` | Statistics status, exact data that would be sent |
+| `sudo xanaos-telemetry enable` / `disable` | Allow sending / stop and erase the data already sent |
 
 ## Project status
 
@@ -164,7 +164,7 @@ machine before using it on real hardware.
 - Commit messages are written in English, short and scoped:
   `desktop: add XanaOS logo to new panels`.
 - The server rejects any push containing personal files or data
-  (`scripts/verifier-publication.py`); run `make hooks` to get the same check
+  (`scripts/check-publication.py`); run `make hooks` to get the same check
   locally.
 - French is welcome in issues and discussions.
 

@@ -5,10 +5,10 @@ Le dépôt git.xanaos.org est public et recopié sur GitHub : tout ce qui y est
 poussé devient public. Ce script examine les commits envoyés et REFUSE la
 publication en cas de problème bloquant.
 
-  verifier-publication.py --hook             hook pre-receive (serveur Gitea)
-  verifier-publication.py --pre-push R URL   hook pre-push (poste local)
-  verifier-publication.py --plage A..B       vérifier une plage de commits
-  verifier-publication.py --tout             vérifier tout l'historique
+  check-publication.py --hook             hook pre-receive (serveur Gitea)
+  check-publication.py --pre-push R URL   hook pre-push (poste local)
+  check-publication.py --range A..B       vérifier une plage de commits
+  check-publication.py --all              vérifier tout l'historique
 
 Bloquant :
   - fichiers sensibles par leur nom : clés privées, .env, historiques de
@@ -293,9 +293,9 @@ def main():
         plages = plages_hook()
     elif args[0] == "--pre-push":
         plages = plages_pre_push()
-    elif args[0] == "--plage" and len(args) == 2:
+    elif args[0] in ("--range", "--plage") and len(args) == 2:
         plages = [[args[1]]]
-    elif args[0] == "--tout":
+    elif args[0] in ("--all", "--tout"):
         plages = [["--all"]]
     else:
         print(__doc__, file=sys.stderr)

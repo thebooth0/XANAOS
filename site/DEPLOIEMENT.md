@@ -96,6 +96,6 @@ Garder les sauvegardes au plus 180 jours, comme la base elle-même.
 
 - `https://xanaos.org/` affiche la liste des versions ;
 - `https://stats.xanaos.org/v1/resume` répond en JSON ;
-- sur un poste XanaOS : `sudo xanaos-telemetry activer`, puis
+- sur un poste XanaOS : `sudo xanaos-telemetry enable`, puis
   `journalctl -u xanaos-telemetry` (pas d'erreur), puis
-  `sudo xanaos-telemetry desactiver` (données effacées).
+  `sudo xanaos-telemetry disable` (données effacées).

@@ -52,7 +52,7 @@ fi
 
 # Activités Plasma « Travail » et « Jeu » (mode jeu, xanaos-mode).
 if [[ ! -e "$activities_marker" ]] && command -v xanaos-mode >/dev/null 2>&1; then
-    xanaos-mode activites >/dev/null 2>&1 && touch "$activities_marker"
+    xanaos-mode activities >/dev/null 2>&1 && touch "$activities_marker"
 fi
 
 if [[ ! -e "$xana_marker" ]]; then
@@ -79,5 +79,5 @@ fi
 # « Statistiques anonymes XanaOS ».
 if [[ ! -e "$telemetry_marker" ]] && command -v xanaos-telemetry >/dev/null 2>&1; then
     touch "$telemetry_marker"
-    xanaos-telemetry demander || true
+    xanaos-telemetry ask || true
 fi

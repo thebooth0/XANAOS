@@ -5,7 +5,7 @@ PartOf=graphical-session.target
 After=graphical-session.target
 
 [Service]
-ExecStart=/usr/bin/xanaos-mode suivre-activites
+ExecStart=/usr/bin/xanaos-mode watch-activities
 Restart=on-failure
 RestartSec=10
 

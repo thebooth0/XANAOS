@@ -1,0 +1,130 @@
+#!/usr/bin/env bash
+# xanaos-games — interface graphique de la couche jeu XanaOS (kdialog).
+#   xanaos-games              menu principal
+#   xanaos-games --install    choix des logiciels de jeu à installer
+#   xanaos-games --game-mode  réglages du mode jeu
+# Ancien nom accepté : xanaos-jeux (--installer, --mode-jeu).
+# Les actions passent par xanaos-gaming-setup (installation, avec pkexec) et
+# xanaos-mode (mode jeu) : l'interface ne fait rien de plus que ces commandes.
+set -Eeuo pipefail
+title='Jeux XanaOS'
+# kdialog dimensionne ses listes trop étroites pour les descriptions.
+geom=(--geometry 820x460)
+# Les listes à choix multiple de kdialog n'ont pas de cases à cocher : on
+# clique sur chaque ligne voulue (elle se surligne).
+multi='Cliquez sur chaque ligne voulue (elle se surligne) ; cliquez de nouveau pour la retirer.'
+conf="${XDG_CONFIG_HOME:-$HOME/.config}/xanaos/mode-jeu.conf"
+command -v kdialog >/dev/null 2>&1 || { echo 'kdialog est nécessaire.' >&2; exit 1; }
+
+install_dialog() {
+    local line key st desc args=() choice plan
+    while read -r line; do
+        key="$(awk '{print $1}' <<<"$line")"
+        st="$(awk '{print $2}' <<<"$line")"
+        desc="$(sed -E 's/^ *[^ ]+ +[^ ]+ +//' <<<"$line")"
+        [[ "$st" == installé ]] && desc="$desc  (déjà installé)"
+        args+=("$key" "$desc" off)
+    done < <(xanaos-gaming-setup list)
+    choice="$(kdialog --title "$title" "${geom[@]}" --separate-output --checklist \
+        "Logiciels de jeu à installer (Flatpak, depuis Flathub, dernière version).\nProtonPlus est ajouté avec Steam, Heroic et Lutris.\n$multi" \
+        "${args[@]}")" || return 0
+    # shellcheck disable=SC2206
+    local items=($choice)
+    [[ ${#items[@]} -gt 0 ]] || return 0
+    plan="$(xanaos-gaming-setup plan "${items[@]}")"
+    kdialog --title "$title" --yes-label 'Installer' --no-label 'Annuler' \
+        --yesno "$plan\n\nLe mot de passe administrateur sera demandé." || return 0
+    konsole -e pkexec /usr/sbin/xanaos-gaming-setup install "${items[@]}" --yes --pause || true
+}
+
+# Lit une valeur du fichier de réglages (défaut si absente).
+get() {
+    local v=''
+    [[ -r "$conf" ]] && v="$(sed -n "s/^$1=\"\{0,1\}\([^\"]*\)\"\{0,1\}$/\1/p" "$conf" | tail -1)"
+    printf '%s\n' "${v:-$2}"
+}
+
+# Nom lisible d'une application d'après son fichier .desktop.
+app_name() {
+    local f name=''
+    for f in "${XDG_DATA_HOME:-$HOME/.local/share}/applications/$1.desktop" \
+             /var/lib/flatpak/exports/share/applications/"$1".desktop \
+             /usr/share/applications/"$1".desktop /etc/xdg/autostart/"$1".desktop; do
+        if [[ -r "$f" ]]; then
+            name="$(sed -n 's/^Name\[fr\]=//p' "$f" | head -1)"
+            [[ -n "$name" ]] || name="$(sed -n 's/^Name=//p' "$f" | head -1)"
+            break
+        fi
+    done
+    if [[ -n "$name" ]]; then printf '%s  (%s)\n' "$name" "$1"; else printf '%s\n' "$1"; fi
+}
+
+mode_dialog() {
+    local current pause_auto perf activity apps=() known id choice opts new_apps='' a
+    current="$(get PAUSE_APPLICATIONS '')"
+    pause_auto="$(get PAUSE_PENDANT_UN_JEU oui)"
+    perf="$(get PROFIL_PERFORMANCE oui)"
+    activity="$(get BASCULER_ACTIVITE oui)"
+
+    # Applications proposées : ouvertes maintenant, déjà choisies, et
+    # quelques applications courantes si elles sont installées.
+    declare -A seen=()
+    known="com.discordapp.Discord firefox-esr org.mozilla.firefox org.kde.discover.notifier org.kde.kdeconnect.daemon com.visualstudio.code com.vscodium.codium md.obsidian.Obsidian"
+    while read -r id _; do [[ -n "$id" ]] && seen[$id]=1; done < <(xanaos-mode apps)
+    for id in $current; do seen[$id]=1; done
+    for id in $known; do
+        if flatpak info "$id" >/dev/null 2>&1 || command -v "$id" >/dev/null 2>&1 || [[ "$id" == org.kde.* ]]; then
+            seen[$id]=1
+        fi
+    done
+    for id in "${!seen[@]}"; do
+        case "$id" in com.valvesoftware.Steam|com.heroicgameslauncher.hgl|net.lutris.Lutris|com.vysp3r.ProtonPlus|xanaos-*|org.kde.plasmashell|org.kde.xwaylandvideobridge) continue ;; esac
+        a=off; [[ " $current " == *" $id "* ]] && a=on
+        apps+=("$id" "$(app_name "$id")" "$a")
+    done
+
+    choice="$(kdialog --title "$title — mode jeu" "${geom[@]}" --separate-output --checklist \
+        "Applications à mettre en pause en mode jeu.\n$multi\n\nUne application en pause ne consomme plus de processeur, mais ne fait plus rien :\nun appel Discord coupe, un téléchargement s'arrête, la musique se tait.\nElle reprend exactement où elle en était au retour en mode bureau.\nLes lanceurs (Steam, Heroic, Lutris) et le jeu lui-même ne sont jamais mis en pause." \
+        "${apps[@]}")" || return 0
+    new_apps="$(tr '\n' ' ' <<<"$choice" | sed 's/ *$//')"
+
+    opts="$(kdialog --title "$title — mode jeu" "${geom[@]}" --separate-output --checklist \
+        "Comportement du mode jeu ($multi) :" \
+        auto "Mode jeu automatique pendant un jeu (GameMode) : pause des applications choisies" "$([[ $pause_auto == oui ]] && echo on || echo off)" \
+        perf "Mode jeu manuel : profil d'énergie « performance »" "$([[ $perf == oui ]] && echo on || echo off)" \
+        activ "Mode jeu manuel : passer sur l'activité « Jeu » (et « Travail » au retour)" "$([[ $activity == oui ]] && echo on || echo off)")" || return 0
+    yn() { grep -qx "$1" <<<"$opts" && echo oui || echo non; }
+
+    mkdir -p "$(dirname "$conf")"
+    cat > "$conf" <<EOF
+# Réglages du mode jeu XanaOS (xanaos-mode) — modifiables avec « Jeux XanaOS ».
+# Identifiants : voir « xanaos-mode apps ».
+PAUSE_APPLICATIONS="$new_apps"
+PAUSE_PENDANT_UN_JEU="$(yn auto)"
+PROFIL_PERFORMANCE="$(yn perf)"
+BASCULER_ACTIVITE="$(yn activ)"
+EOF
+    kdialog --title "$title" --passivepopup "Réglages du mode jeu enregistrés." 4 || true
+}
+
+main_menu() {
+    local mode choice
+    while true; do
+        mode="$(xanaos-mode status | sed -n 's/^Mode : \([a-z]*\).*/\1/p')"
+        choice="$(kdialog --title "$title" --geometry 640x260 --menu "Couche jeu XanaOS (mode actuel : $mode)" \
+            installer 'Installer des logiciels de jeu (Steam, Heroic, Lutris…)' \
+            mode 'Réglages du mode jeu (applications à mettre en pause…)' \
+            basculer "$([[ $mode == jeu ]] && echo 'Revenir au mode bureau' || echo 'Passer en mode jeu')")" || return 0
+        case "$choice" in
+            installer) install_dialog ;;
+            mode) mode_dialog ;;
+            basculer) xanaos-mode toggle >/dev/null ;;
+        esac
+    done
+}
+
+case "${1:-}" in
+    --install|--installer) install_dialog ;;
+    --game-mode|--mode-jeu) mode_dialog ;;
+    *) main_menu ;;
+esac

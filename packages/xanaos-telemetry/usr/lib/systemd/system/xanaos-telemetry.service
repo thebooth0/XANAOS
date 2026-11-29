@@ -8,7 +8,7 @@ After=network-online.target
 
 [Service]
 Type=oneshot
-ExecStart=/usr/bin/xanaos-telemetry envoyer
+ExecStart=/usr/bin/xanaos-telemetry send
 Nice=19
 IOSchedulingClass=idle
 ProtectSystem=strict

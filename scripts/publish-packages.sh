@@ -4,7 +4,7 @@
 # « apt upgrade ».
 #
 #   scripts/publish-packages.sh                 tous les paquets
-#   scripts/publish-packages.sh --essai         vérifie sans rien envoyer
+#   scripts/publish-packages.sh --dry-run       vérifie sans rien envoyer
 #
 # Identifiants : GITEA_USER / GITEA_TOKEN (jeton avec le droit write:package),
 # sinon ceux enregistrés pour Git (git credential).
@@ -21,7 +21,7 @@ KEYRING="$ROOT/packages/xanaos-archive-keyring/usr/share/keyrings/xanaos-archive
 essai=false
 for arg in "$@"; do
 	case "$arg" in
-		--essai) essai=true ;;
+		--dry-run|--essai) essai=true ;;
 		*) echo "Option inconnue : $arg" >&2; exit 2 ;;
 	esac
 done

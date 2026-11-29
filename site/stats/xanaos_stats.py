@@ -21,7 +21,8 @@ Configuration (variables d'environnement) :
                        https://xanaos.org
 
 Lancement : gunicorn --bind 127.0.0.1:8081 xanaos_stats:application
-Purge     : python3 xanaos_stats.py purger
+Purge     : python3 xanaos_stats.py purge
+Test      : python3 xanaos_stats.py dev-server   (http://127.0.0.1:8081, essais uniquement)
 """
 import datetime
 import json
@@ -147,7 +148,7 @@ def aujourdhui():
     return datetime.date.today().isoformat()
 
 
-def purger(db):
+def purge(db):
     limite = (datetime.date.today() - datetime.timedelta(days=RETENTION_JOURS)).isoformat()
     with db:
         return db.execute("DELETE FROM postes WHERE recu < ?", (limite,)).rowcount
@@ -319,9 +320,9 @@ def application(environ, start):
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] == ["purger"]:
-        print(f"{purger(connexion())} poste(s) supprimé(s) (sans nouvelles depuis {RETENTION_JOURS} jours).")
-    elif sys.argv[1:] == ["serveur-test"]:
+    if sys.argv[1:] in (["purge"], ["purger"]):
+        print(f"{purge(connexion())} poste(s) supprimé(s) (sans nouvelles depuis {RETENTION_JOURS} jours).")
+    elif sys.argv[1:] in (["dev-server"], ["serveur-test"]):
         from wsgiref.simple_server import make_server
         print("http://127.0.0.1:8081/v1/resume")
         make_server("127.0.0.1", 8081, application).serve_forever()

@@ -10,8 +10,8 @@
 # l'autre jusqu'au délai d'expiration. xanaos-mode sérialise début et fin.
 case "$1" in
     start) /usr/libexec/xanaos/gamemode-power start
-           setsid -f /usr/bin/xanaos-mode auto-debut >/dev/null 2>&1 < /dev/null || true ;;
-    end)   setsid -f /usr/bin/xanaos-mode auto-fin >/dev/null 2>&1 < /dev/null || true
+           setsid -f /usr/bin/xanaos-mode auto-start >/dev/null 2>&1 < /dev/null || true ;;
+    end)   setsid -f /usr/bin/xanaos-mode auto-end >/dev/null 2>&1 < /dev/null || true
            /usr/libexec/xanaos/gamemode-power end ;;
 esac
 exit 0

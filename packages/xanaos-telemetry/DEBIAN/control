@@ -12,6 +12,6 @@ Description: statistiques anonymes de XanaOS (sur accord uniquement)
  seulement si un administrateur l'a autorisé. La question est posée une
  fois au premier démarrage ; sans réponse, l'envoi reste désactivé.
  .
- « xanaos-telemetry apercu » montre exactement ce qui serait envoyé ;
- « xanaos-telemetry desactiver » arrête l'envoi et efface les données déjà
+ « xanaos-telemetry preview » montre exactement ce qui serait envoyé ;
+ « xanaos-telemetry disable » arrête l'envoi et efface les données déjà
  envoyées du serveur.
