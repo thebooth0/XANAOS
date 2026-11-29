@@ -12,7 +12,7 @@ URL_BASE="${SITE_URL:-https://xanaos.org}/iso"
 [ -f "$ISO" ] || { echo "ISO introuvable : $ISO" >&2; exit 1; }
 
 nom="$(basename "$ISO")"
-version="$(sed -E 's/^XanaOS-(.*)-[0-9]{8}-[0-9]{4}-amd64\.iso$/\1/; s/-dev/~dev/' <<<"$nom")"
+version="$(sed -E 's/^XanaOS-(.*)-[0-9]{8}-[0-9]{4}-(amd64|arm64)\.iso$/\1/; s/-dev/~dev/' <<<"$nom")"
 somme="$(sha256sum "$ISO" | cut -d' ' -f1)"
 taille="$(numfmt --to=iec-i --suffix=o --format='%.1f' "$(stat -c %s "$ISO")" | sed -E 's/\./,/; s/([0-9])([A-Za-z])/\1 \2/')"
 

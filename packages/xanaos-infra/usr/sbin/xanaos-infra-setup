@@ -51,6 +51,9 @@ fetch_key() { # sortie, empreintes attendues, url...
     install -m 0644 "$tmp/key.all" "/etc/apt/keyrings/$out"
 }
 
+# Docker, OpenTofu et Kubernetes publient amd64 et arm64.
+arch="$(dpkg --print-architecture)"
+
 for t in "${targets[@]}"; do
     case "$t" in
     docker)
@@ -60,7 +63,7 @@ Types: deb
 URIs: https://download.docker.com/linux/debian
 Suites: trixie
 Components: stable
-Architectures: amd64
+Architectures: $arch
 Signed-By: /etc/apt/keyrings/docker.gpg
 SRC
         ;;
@@ -72,7 +75,7 @@ Types: deb
 URIs: https://packages.opentofu.org/opentofu/tofu/any/
 Suites: any
 Components: main
-Architectures: amd64
+Architectures: $arch
 Signed-By: /etc/apt/keyrings/opentofu.gpg
 SRC
         ;;

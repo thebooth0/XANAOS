@@ -3,8 +3,13 @@
 # construits par `make packages` et copiés dans config/packages.chroot.
 # Les microcodes et firmwares sont ajoutés par --firmware-chroot true.
 
-# Noyau et système Live
+# Noyau et système Live (paquets propres à une architecture entre #if/#endif)
+#if ARCHITECTURES amd64
 linux-image-amd64
+#endif
+#if ARCHITECTURES arm64
+linux-image-arm64
+#endif
 live-boot
 live-config
 keyutils
@@ -19,15 +24,21 @@ pipewire-audio
 qemu-guest-agent
 
 # Chargeurs posés hors ligne par l'installateur (bootloader-config) : les
-# paquets grub-pc / grub-efi-amd64 sont téléchargés à part (hook 0100), mais
+# paquets grub-pc / grub-efi-<arch> sont téléchargés à part (hook 0100), mais
 # leurs dépendances doivent être dans le SquashFS copié vers la cible.
-grub-pc-bin
-grub-efi-amd64-bin
+# Secure Boot : shim et GRUB signés par Debian (+ mokutil en dépendance).
 grub2-common
 efibootmgr
-# Secure Boot : shim et GRUB signés par Debian (+ mokutil en dépendance)
-grub-efi-amd64-signed
 shim-signed
+#if ARCHITECTURES amd64
+grub-pc-bin
+grub-efi-amd64-bin
+grub-efi-amd64-signed
+#endif
+#if ARCHITECTURES arm64
+grub-efi-arm64-bin
+grub-efi-arm64-signed
+#endif
 
 # Clavier de la console et de l'invite LUKS de l'initramfs (AZERTY) :
 # recommandés par cryptsetup-initramfs, que dpkg -i n'installe pas.

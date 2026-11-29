@@ -18,12 +18,13 @@ datarootdir="/usr/share"
 XANAOS_BOOT_KERNEL=stable
 [ -r /etc/xanaos/boot.conf ] && . /etc/xanaos/boot.conf
 
-# Noyaux Debian : linux-image-<version>-amd64 (exclut cloud, rt et les noyaux
-# construits localement, par exemple *-xanaos-cachyos).
+# Noyaux Debian : linux-image-<version>-<arch> (amd64 ou arm64 ; exclut cloud,
+# rt, 16k et les noyaux construits localement, par exemple *-xanaos-cachyos).
+flavour="$(dpkg --print-architecture)"
 list=""
-for k in /boot/vmlinuz-*-amd64; do
+for k in /boot/vmlinuz-*-"$flavour"; do
     [ -f "$k" ] || continue
-    case "$k" in *-cloud-amd64|*-rt-amd64) continue ;; esac
+    case "$k" in *-cloud-"$flavour"|*-rt-"$flavour"|*-16k-"$flavour") continue ;; esac
     grub_file_is_not_garbage "$k" || continue
     version="${k#/boot/vmlinuz-}"
     pkg_version="$(dpkg-query -W -f '${Version}' "linux-image-$version" 2>/dev/null || true)"
@@ -37,7 +38,7 @@ for k in /boot/vmlinuz-*-amd64; do
 done
 # Repli : aucun noyau hors backports → prendre le plus récent des noyaux Debian.
 if [ -z "$list" ] && [ "$XANAOS_BOOT_KERNEL" = stable ]; then
-    for k in /boot/vmlinuz-*-amd64; do
+    for k in /boot/vmlinuz-*-"$flavour"; do
         [ -f "$k" ] && dpkg-query -W "linux-image-${k#/boot/vmlinuz-}" >/dev/null 2>&1 && list="$list $k"
     done
 fi

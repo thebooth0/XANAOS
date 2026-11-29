@@ -25,14 +25,17 @@ download_appimage() { # nom, url
 }
 
 install -d -m 0755 /usr/share/xanaos/appimages
-download_appimage 'PolyMC-Linux-7.0-x86_64.AppImage' \
-    'https://github.com/PolyMC/PolyMC/releases/download/7.0/PolyMC-Linux-7.0-x86_64.AppImage'
-download_appimage 'nexterm-connector-linux-x64.AppImage' \
-    'https://github.com/gnmyt/Nexterm/releases/download/v1.2.1-BETA/nexterm-connector-linux-x64.AppImage'
-download_appimage 'ledger-live-desktop-4.4.0-linux-x86_64.AppImage' \
-    'https://download.live.ledger.com/ledger-live-desktop-4.4.0-linux-x86_64.AppImage'
-download_appimage 'krita-5.3.3-x86_64.AppImage' \
+# AppImages publiées pour x86_64 seulement (sur ARM : PolyMC et Prism en Flatpak).
+    if [[ "$(uname -m)" == x86_64 ]]; then
+    download_appimage 'PolyMC-Linux-7.0-x86_64.AppImage' \
+        'https://github.com/PolyMC/PolyMC/releases/download/7.0/PolyMC-Linux-7.0-x86_64.AppImage'
+    download_appimage 'nexterm-connector-linux-x64.AppImage' \
+        'https://github.com/gnmyt/Nexterm/releases/download/v1.2.1-BETA/nexterm-connector-linux-x64.AppImage'
+    download_appimage 'ledger-live-desktop-4.4.0-linux-x86_64.AppImage' \
+        'https://download.live.ledger.com/ledger-live-desktop-4.4.0-linux-x86_64.AppImage'
+    download_appimage 'krita-5.3.3-x86_64.AppImage' \
     'https://download.kde.org/stable/krita/5.3.3/krita-5.3.3-x86_64.AppImage'
+fi
 
 # Applications sans paquet Debian 13 (vérifié) : proposées en Flatpak.
 # Dépôt Flathub et sa clé (xanaos-gaming) : réparé s'il a été créé sans clé.

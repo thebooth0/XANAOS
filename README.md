@@ -93,6 +93,7 @@ make hooks
 | `make check` | Checks script syntax and package consistency |
 | `make packages` | Builds the `.deb` files into `out/packages/` (no root needed) |
 | `make iso` | Builds the packages, then the ISO into `out/` (asks for `sudo`) |
+| `make iso-arm64` | Same for the 64-bit ARM ISO (see below) |
 | `make clean` | Removes `build/` and `out/packages/` (ISOs are kept) |
 | `make test` | Statistics server tests |
 | `make hooks` | Installs the local personal-data check that runs before each `git push` |
@@ -100,6 +101,26 @@ make hooks
 
 The output is named like `out/XanaOS-0.2.0-dev2-20261128-2146-amd64.iso`,
 next to its `.sha256` file.
+
+### 64-bit ARM ISO (experimental)
+
+The arm64 ISO boots with **UEFI only** (no BIOS): ARM virtual machines, UEFI
+servers and boards, ARM laptops supported by the Debian kernel. Raspberry Pi
+boards do not boot an ISO without added UEFI firmware.
+
+On an x86 PC, the build emulates the ARM CPU with qemu-user (plan for 1 to
+3 hours):
+
+```bash
+sudo apt install qemu-user-static
+make iso-arm64
+```
+
+Limits on ARM: Steam, Heroic, Lutris, Bottles, Discord, Sober and OBS are
+x86_64-only on Flathub and are not offered; no desktop NVIDIA driver (Mesa
+only); no x86 AppImages in `xanaos-online-setup`. Everything else (Plasma,
+game mode, tuning, infrastructure, APT updates) is the same, since the
+`xanaos-*` packages are architecture-independent.
 
 ### Testing a package without rebuilding the ISO
 
@@ -133,6 +154,15 @@ sudo apt install virt-manager qemu-system-x86 ovmf
 Create a VM with at least 4 CPUs, 8 GiB of memory and a 50 GiB disk. Test BIOS
 and UEFI boot separately. Remove the ISO before rebooting into the installed
 system.
+
+`scripts/test-vm.sh` starts a test VM directly (UEFI + Secure Boot, TPM 2.0).
+For an arm64 ISO it creates an ARM “virt” machine (packages
+`qemu-system-arm qemu-efi-aarch64`); on an x86 PC it is emulated, hence slow:
+
+```bash
+scripts/test-vm.sh out/XanaOS-…-arm64.iso      # Live, then installation
+scripts/test-vm.sh --arm64                     # boots the installed system
+```
 
 ## After installation
 

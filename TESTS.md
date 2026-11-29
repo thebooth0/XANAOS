@@ -203,9 +203,35 @@ Dans le système installé ou dans un conteneur avec l'`os-release` de la versio
       (`DELETE` 204), identifiant local supprimé
 - [ ] Sans réseau : l'envoi échoue sans erreur visible, réessayé la semaine suivante
 
+## 15. ARM 64 bits (ISO arm64)
+
+- [ ] `make iso-arm64` termine sans erreur (sur PC x86 : `qemu-user-static`)
+- [ ] `scripts/test-vm.sh out/XanaOS-…-arm64.iso` : menu GRUB XanaOS, Secure Boot
+      actif (`mokutil --sb-state`)
+- [ ] Session Live : Plasma, français, AZERTY, Calamares démarre
+- [ ] Installation (LUKS2, ext4) : `grub-efi-arm64` posé, `\EFI\debian\shimaa64.efi`
+- [ ] Système installé : entrées GRUB « XanaOS » et « XanaOS — secours » (noyau `-arm64`)
+- [ ] `xanaos-gaming-setup list` : Steam, Heroic, Lutris… absents, note x86_64 affichée
+- [ ] Jeux XanaOS : installation de Prism Launcher ou RetroArch
+- [ ] `xanaos-gpu-setup --detect` : aucun pilote NVIDIA proposé
+- [ ] `xanaos-mode game` / `work`, `xanaos-diag`, `sudo apt upgrade` depuis le dépôt XanaOS
+
 ---
 
 ## Campagnes
+
+### 0.2.0~dev2 (préparation ARM) — 29/11/2026 — sans ISO (pas de sudo)
+
+| Test | Résultat | Remarques |
+|---|---|---|
+| Paquets de l'ISO disponibles en arm64 | ✅ | Index Debian trixie arm64 : seuls `gamescope` et `torbrowser-launcher` (recommandés, ignorés par apt) manquent |
+| Résolution apt complète de l'ISO en arm64 | ✅ | `apt-get install -s` dans une racine isolée arm64 : 2 238 paquets, aucune erreur ; noyau 6.12 arm64, Calamares, Plasma, Firefox ESR, shim et GRUB signés |
+| `lb config` arm64 | ✅ | `--architectures arm64 --bootloaders grub-efi` + qemu ; s'arrête faute de `qemu-user-static` sur la machine (attendu) |
+| `lb config` amd64 inchangé | ✅ | `syslinux grub-efi`, sans qemu |
+| `xanaos-gaming-setup` simulé ARM | ✅ | Catalogue filtré ; `plan steam polymc retroarch` ignore Steam ; `plan steam discord` refusé (code 1) |
+| `xanaos-gpu-setup` simulé ARM | ✅ | GPU NVIDIA : aucun pilote proposé, `--needs-driver` → 1 |
+| GRUB `09_xanaos_debian` sur amd64 | ✅ | Pas de régression |
+| ISO, démarrage et installation arm64 | ⏳ | À faire : `make iso-arm64` puis `scripts/test-vm.sh` (section 15) |
 
 ### 0.2.0~dev1 — 25/11/2026 — VM QEMU (UEFI + Secure Boot, TPM 2.0)
 

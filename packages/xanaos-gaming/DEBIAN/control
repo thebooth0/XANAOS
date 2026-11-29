@@ -4,7 +4,7 @@ Section: games
 Maintainer: XanaOS <xanaos@localhost>
 Architecture: all
 Depends: init-system-helpers (>= 1.52), flatpak, gamemode, xdg-desktop-portal, xdg-desktop-portal-kde, power-profiles-daemon, pciutils, curl, ca-certificates, cryptsetup, e2fsprogs, gpg
-Recommends: xanaos-tuning, mangohud, vulkan-tools, mesa-vulkan-drivers, libgl1-mesa-dri, distrobox, podman, steam-devices, linux-headers-amd64, dkms, mokutil, konsole
+Recommends: xanaos-tuning, mangohud, vulkan-tools, mesa-vulkan-drivers, libgl1-mesa-dri, distrobox, podman, steam-devices, linux-headers-amd64 | linux-headers-arm64, dkms, mokutil, konsole
 Suggests: gamescope, wine, winetricks, lutris
 Description: couche jeu de XanaOS
  Outils de la couche jeu, isolée de la base Debian et désactivable :

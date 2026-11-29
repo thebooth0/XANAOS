@@ -19,6 +19,8 @@
 #     dans Debian 13 (branche 470 absente) : nouveau est conservé.
 # L'identifiant PCI est une heuristique fiable pour les GeForce/Quadro grand
 # public ; --branch permet de la contourner.
+# ARM (arm64) : pas de pilote NVIDIA de bureau (le dépôt NVIDIA « sbsa » vise
+# les serveurs) ; Mesa de Debian seulement, --mesa-backports reste possible.
 set -Eeuo pipefail
 
 NVIDIA_REPO='https://developer.download.nvidia.com/compute/cuda/repos/debian13/x86_64'
@@ -26,6 +28,7 @@ KEYRING_DEB='cuda-keyring_1.1-1_all.deb'
 KEYRING_SHA256='d0d4ef986a44400f9db33c600ef33a985175e7cc63d805a10e1839c7a1e78f5f' # somme publique, pas un secret (gitleaks:allow)
 SHARE=/usr/share/xanaos/gaming
 LOG=/var/log/xanaos-gpu-setup.log
+ARCH="${XANAOS_ARCH:-$(dpkg --print-architecture)}"
 
 action='' branch_override='' pause=false
 while (($#)); do
@@ -68,6 +71,7 @@ for id in "${nvidia_ids[@]}"; do
     esac
 done
 [[ -z "$branch_override" ]] || family="$branch_override"
+[[ "$ARCH" == amd64 || -z "$family" ]] || family=no-arch
 
 driver_loaded() { [[ -r /proc/driver/nvidia/version ]]; }
 driver_installed() { dpkg-query -W -f '${Status}' nvidia-kernel-open-dkms nvidia-kernel-dkms 2>/dev/null | grep -q 'install ok installed'; }
@@ -76,6 +80,7 @@ describe() {
         open) echo 'GPU NVIDIA Turing ou plus récent : pilote nvidia-open (dépôt officiel NVIDIA, DKMS).' ;;
         proprietary) echo 'GPU NVIDIA Maxwell/Pascal/Volta : pilote propriétaire nvidia-driver 550 de Debian (DKMS).' ;;
         unsupported) echo 'GPU NVIDIA Kepler ou plus ancien : aucun pilote propriétaire maintenu dans Debian 13, nouveau est conservé.' ;;
+        no-arch) echo "GPU NVIDIA sur $ARCH : pas de pilote NVIDIA de bureau pour cette architecture, nouveau est conservé." ;;
     esac
 }
 
@@ -88,7 +93,7 @@ case "$action" in
     driver_loaded && echo "Pilote NVIDIA chargé : $(sed -n '1s/.*Kernel Module *//p' /proc/driver/nvidia/version)"
     exit 0 ;;
 --needs-driver)
-    [[ -n "$family" && "$family" != unsupported ]] || exit 1
+    [[ -n "$family" && "$family" != unsupported && "$family" != no-arch ]] || exit 1
     driver_loaded && exit 1
     driver_installed && exit 1
     describe "$family"
@@ -108,7 +113,7 @@ headers_for_installed_kernels() {
             pkgs+=("linux-headers-$v")
         fi
     done
-    pkgs+=(linux-headers-amd64)
+    pkgs+=("linux-headers-$ARCH")
     printf '%s\n' "${pkgs[@]}"
 }
 
@@ -135,7 +140,7 @@ case "$action" in
 --install)
     case "$family" in
         '') echo 'Aucun GPU NVIDIA détecté : rien à installer (Mesa Debian suffit).'; exit 0 ;;
-        unsupported) describe unsupported; exit 1 ;;
+        unsupported|no-arch) describe "$family"; exit 1 ;;
         open)
             tmp="$(mktemp -d)"
             curl --fail --location --retry 3 -o "$tmp/$KEYRING_DEB" "$NVIDIA_REPO/$KEYRING_DEB"

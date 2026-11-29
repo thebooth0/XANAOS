@@ -1,4 +1,4 @@
-.PHONY: all check test packages iso clean publish publish-dry-run site publish-iso hooks check-publication
+.PHONY: all check test packages iso iso-arm64 clean publish publish-dry-run site publish-iso hooks check-publication
 
 all: iso
 
@@ -14,6 +14,10 @@ packages:
 
 iso: check
 	./scripts/build-iso.sh
+
+# ISO ARM 64 bits (UEFI). Sur un PC x86 : qemu-user-static, construction lente.
+iso-arm64: check
+	ARCH=arm64 ./scripts/build-iso.sh
 
 clean:
 	./scripts/clean.sh

@@ -24,6 +24,10 @@
 #      d'autres applications.
 # Anciennes formes acceptées : liste, installer, etat, --oui ; --install (steam),
 # --heroic, --extras, --status.
+# ARM (aarch64) : seuls les logiciels publiés pour cette architecture sur
+# Flathub sont proposés (Steam, Heroic, Lutris, Bottles, Discord, Sober et OBS
+# n'existent qu'en x86_64, vérifié le 29/11/2026) ; les autres sont ignorés
+# avec un avertissement.
 set -Eeuo pipefail
 
 declare -A APP_ID=(
@@ -57,6 +61,9 @@ declare -A APP_DESC=(
 ORDER=(steam heroic lutris protonplus protontricks bottles discord sober polymc prism retroarch obs)
 # Lanceurs : ProtonPlus et couches MangoHud/Gamescope ajoutés avec eux.
 LAUNCHERS=(steam heroic lutris bottles)
+# Publiés sur Flathub pour x86_64 seulement.
+X86_ONLY=(steam heroic lutris bottles discord sober obs)
+ARCH="${XANAOS_ARCH:-$(uname -m)}"
 
 die() { echo "xanaos-gaming-setup : $*" >&2; exit 1; }
 usage() { sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//'; }
@@ -90,6 +97,12 @@ else
 fi
 installed() { flatpak info "${fp_target[@]}" "$1" >/dev/null 2>&1; }
 is_launcher() { local l; for l in "${LAUNCHERS[@]}"; do [[ "$1" == "$l" ]] && return 0; done; return 1; }
+available() {
+    local x
+    [[ "$ARCH" == x86_64 ]] && return 0
+    for x in "${X86_ONLY[@]}"; do [[ "$1" == "$x" ]] && return 1; done
+    return 0
+}
 
 case "$action" in
 etat)
@@ -97,9 +110,11 @@ etat)
     exit $? ;;
 liste)
     for k in "${ORDER[@]}"; do
+        available "$k" || continue
         if installed "${APP_ID[$k]}"; then st='installé'; else st='—'; fi
         printf '  %-13s %-10s %s\n' "$k" "$st" "${APP_DESC[$k]}"
     done
+    available steam || echo "  (Steam, Heroic, Lutris, Bottles, Discord, Sober et OBS : x86_64 seulement, absents sur $ARCH)" >&2
     exit 0 ;;
 plan|installer) ;;
 *) usage; exit 2 ;;
@@ -109,6 +124,10 @@ esac
 # Liste finale, sans doublons, ProtonPlus ajouté pour les lanceurs.
 declare -A want=()
 for k in "${items[@]}"; do
+    if ! available "$k"; then
+        echo "xanaos-gaming-setup : $k n'existe pas pour $ARCH sur Flathub, ignoré" >&2
+        continue
+    fi
     want[$k]=1
     is_launcher "$k" && want[protonplus]=1
 done
@@ -118,6 +137,7 @@ for k in "${ORDER[@]}"; do
     todo+=("$k")
     is_launcher "$k" && launchers+=("$k")
 done
+[[ ${#todo[@]} -gt 0 ]] || die "aucun des logiciels demandés n'existe pour $ARCH"
 
 show_plan() {
     echo "Plan (Flatpak, dépôt Flathub, installation ${installation:-système}) :"

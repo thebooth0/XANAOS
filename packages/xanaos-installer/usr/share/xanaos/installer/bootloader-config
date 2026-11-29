@@ -24,7 +24,7 @@ if findmnt -no SOURCE "$CHROOT" | grep -q '^/dev/mapper/'; then
 fi
 if [ -d /sys/firmware/efi/efivars ]; then
     echo ' * GRUB UEFI (shim + GRUB signés Debian)'
-    install_local grub-efi-amd64
+    install_local "grub-efi-$(dpkg --print-architecture)"
 else
     echo ' * GRUB BIOS'
     install_local grub-pc

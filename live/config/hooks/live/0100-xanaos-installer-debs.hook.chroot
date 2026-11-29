@@ -1,6 +1,6 @@
 #!/bin/sh
 # Télécharge (sans les installer) les paquets de chargeur que l'installateur
-# pose hors ligne dans le système cible : grub-pc et grub-efi-amd64 sont en
+# pose hors ligne dans le système cible : grub-pc et grub-efi-<arch> sont en
 # conflit et ne peuvent pas cohabiter dans le Live, cryptsetup-initramfs n'est
 # utile que pour une installation chiffrée. Utilisés par
 # /usr/share/xanaos/installer/bootloader-config (xanaos-installer).
@@ -8,6 +8,11 @@ set -e
 dest=/usr/share/xanaos/installer/debs
 mkdir -p "$dest"
 cd "$dest"
+arch="$(dpkg --print-architecture)"
+# grub-pc (BIOS) n'existe que sur PC x86 ; ARM démarre uniquement en UEFI.
+bios=""
+[ "$arch" = amd64 ] && bios=grub-pc
+# shellcheck disable=SC2086
 apt-get -o APT::Sandbox::User=root download \
-	grub-efi-amd64 grub-pc cryptsetup-initramfs
+	"grub-efi-$arch" $bios cryptsetup-initramfs
 ls -l "$dest"

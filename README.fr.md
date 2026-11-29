@@ -83,6 +83,7 @@ git lfs install && git lfs pull
 | `make check` | Vérifie la syntaxe des scripts et la cohérence des paquets |
 | `make packages` | Construit les `.deb` dans `out/packages/` (sans root) |
 | `make iso` | Construit les paquets puis l’ISO dans `out/` (demande `sudo`) |
+| `make iso-arm64` | Même chose pour l’ISO ARM 64 bits (voir ci-dessous) |
 | `make clean` | Supprime `build/` et `out/packages/` (les ISO sont conservées) |
 | `make test` | Tests du serveur de statistiques |
 | `make hooks` | Installe le contrôle local des données personnelles avant chaque `git push` |
@@ -91,6 +92,28 @@ git lfs install && git lfs pull
 Le résultat porte un nom tel que
 `out/XanaOS-0.2.0-dev2-20261128-2146-amd64.iso`, accompagné de son fichier
 `.sha256`.
+
+### ISO ARM 64 bits (expérimental)
+
+L’ISO arm64 démarre en **UEFI uniquement** (pas de BIOS) : machines virtuelles
+ARM, serveurs et cartes UEFI, PC portables ARM pris en charge par le noyau
+Debian. Les Raspberry Pi ne démarrent pas une ISO sans micrologiciel UEFI
+ajouté.
+
+Sur un PC x86, la construction émule le processeur ARM avec qemu-user
+(compter 1 à 3 h) :
+
+```bash
+sudo apt install qemu-user-static
+make iso-arm64
+```
+
+Limites sur ARM : Steam, Heroic, Lutris, Bottles, Discord, Sober et OBS
+n’existent qu’en x86_64 sur Flathub et ne sont pas proposés ; pas de pilote
+NVIDIA de bureau (Mesa seulement) ; pas d’AppImage x86 dans
+`xanaos-online-setup`. Le reste du système (Plasma, mode jeu, réglages,
+infrastructure, mises à jour APT) est identique, les paquets `xanaos-*`
+étant indépendants de l’architecture.
 
 ### Tester un paquet sans reconstruire l’ISO
 
@@ -126,6 +149,16 @@ sudo apt install virt-manager qemu-system-x86 ovmf
 Créez une VM avec au moins 4 processeurs, 8 Gio de mémoire et 50 Gio de
 disque. Testez séparément le démarrage BIOS et UEFI. Retirez l’ISO avant de
 redémarrer sur le système installé.
+
+`scripts/test-vm.sh` lance directement une VM de test (UEFI + Secure Boot,
+TPM 2.0). Pour une ISO arm64, il crée une machine ARM « virt » (paquets
+`qemu-system-arm qemu-efi-aarch64`) ; sur un PC x86 elle est émulée, donc
+lente :
+
+```bash
+scripts/test-vm.sh out/XanaOS-…-arm64.iso      # Live puis installation
+scripts/test-vm.sh --arm64                     # démarre le système installé
+```
 
 ## Après l’installation
 
