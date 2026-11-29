@@ -50,7 +50,7 @@ cmp -s "$ROOT/THIRD_PARTY_CREDITS.md" "$doc/THIRD_PARTY_CREDITS.md" \
 	|| err "THIRD_PARTY_CREDITS.md diffère de $doc/THIRD_PARTY_CREDITS.md"
 
 # Scripts Python (client de statistiques, serveur) : syntaxe.
-for f in "$ROOT"/packages/xanaos-telemetry/usr/bin/xanaos-telemetry "$ROOT"/site/stats/*.py; do
+for f in "$ROOT"/packages/xanaos-telemetry/usr/bin/xanaos-telemetry "$ROOT"/site/stats/*.py "$ROOT"/scripts/*.py; do
 	python3 -c 'import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' "$f" \
 		|| err "syntaxe Python : $f"
 done

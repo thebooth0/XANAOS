@@ -1,4 +1,4 @@
-.PHONY: all check test packages iso clean publish publish-essai site publish-iso
+.PHONY: all check test packages iso clean publish publish-essai site publish-iso hooks verifier-publication
 
 all: iso
 
@@ -31,3 +31,11 @@ site:
 
 publish-iso:
 	./scripts/publish-iso.sh "$(ISO)"
+
+# Hook pre-push local : refuse l'envoi de fichiers ou données personnelles.
+hooks:
+	./scripts/installer-hooks.sh
+
+# Contrôle de tout l'historique (celui que reçoivent git.xanaos.org et GitHub).
+verifier-publication:
+	python3 -I scripts/verifier-publication.py --tout
