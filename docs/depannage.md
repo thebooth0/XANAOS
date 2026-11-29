@@ -1,6 +1,6 @@
 # Dépannage
 
-[← Documentation](README.md)
+[← Documentation](README.md) · [English](en/troubleshooting.md)
 
 ## Le diagnostic XanaOS
 

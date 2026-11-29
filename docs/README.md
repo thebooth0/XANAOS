@@ -1,7 +1,6 @@
 # Documentation de XanaOS
 
-*Version 0.2 (Debian 13 « trixie »). La documentation est rédigée en français ;
-un résumé en anglais se trouve dans le [README](../README.md) du dépôt.*
+*Version 0.2 (Debian 13 « trixie »). Français · [English](en/README.md)*
 
 ## Utiliser XanaOS
 

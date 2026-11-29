@@ -8,7 +8,7 @@
   <b>A Debian 13 Linux distribution with KDE Plasma, tuned for gaming, with a Code Lyoko soul.</b><br>
   <a href="https://xanaos.org">Website</a> ·
   <a href="https://xanaos.org">Download</a> ·
-  <a href="docs/README.md">Documentation</a> ·
+  <a href="docs/en/README.md">Documentation</a> ·
   <a href="https://git.xanaos.org/The_booth/XanaOS/issues">Issues</a> ·
   <a href="README.fr.md">Français</a>
 </p>
@@ -74,19 +74,19 @@ The silent presentation video is on the [website](https://xanaos.org/#video)
 3. Boot the Live session, then run **Install XanaOS**.
 
 Requirements: 64-bit CPU, 2 GiB of memory (8 GiB recommended), 30 GiB of disk,
-BIOS or UEFI.
+BIOS or UEFI. Step by step: [Installation](docs/en/installation.md).
 
 ## Documentation
 
-The documentation is written in French; browser translation works well on it.
+Full guides: [docs/en](docs/en/README.md) (also in [French](docs/README.md)).
 
 | Using XanaOS | Contributing |
 |---|---|
-| [Installation](docs/installation.md) | [Development: layout, build, tests, publishing](docs/developpement.md) |
-| [First steps: desktops, game mode, commands](docs/premiers-pas.md) | [Test checklist](TESTS.md) |
-| [Gaming: launchers, Proton, NVIDIA, `/games`](docs/jeux.md) | [Website deployment](site/DEPLOIEMENT.md) |
-| [Updates](docs/mises-a-jour.md) | [System tuning](packages/xanaos-tuning/usr/share/doc/xanaos-tuning/TUNING.md) |
-| [Troubleshooting](docs/depannage.md) · [Privacy](docs/vie-privee.md) | |
+| [Installation](docs/en/installation.md) | [Development: layout, build, tests, publishing](docs/en/development.md) |
+| [First steps: desktops, game mode, commands](docs/en/first-steps.md) | [Test checklist](TESTS.md) (French) |
+| [Gaming: launchers, Proton, NVIDIA, `/games`](docs/en/gaming.md) | [Website deployment](site/DEPLOIEMENT.md) (French) |
+| [Updates](docs/en/updates.md) | [System tuning](packages/xanaos-tuning/usr/share/doc/xanaos-tuning/TUNING.md) (French) |
+| [Troubleshooting](docs/en/troubleshooting.md) · [Privacy](docs/en/privacy.md) | |
 
 ### Common commands
 
@@ -111,7 +111,7 @@ git lfs install && git lfs pull
 make iso          # or: make packages, make iso-arm64, make check, make test
 ```
 
-Details, VM testing and publishing: [docs/developpement.md](docs/developpement.md).
+Details, VM testing and publishing: [docs/en/development.md](docs/en/development.md).
 
 ## Contributing
 

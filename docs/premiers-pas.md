@@ -1,6 +1,6 @@
 # Premiers pas
 
-[← Documentation](README.md)
+[← Documentation](README.md) · [English](en/first-steps.md)
 
 ![Bureau XanaOS avec le fond dynamique « XANA Supercalculateur »](images/desktop.webp)
 

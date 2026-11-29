@@ -1,6 +1,6 @@
 # Mises à jour
 
-[← Documentation](README.md)
+[← Documentation](README.md) · [English](en/updates.md)
 
 XanaOS est une Debian 13 : le système, les paquets `xanaos-*` et les
 applications Flatpak se mettent à jour sans réinstaller.

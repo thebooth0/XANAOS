@@ -1,6 +1,6 @@
 # Vie privée
 
-[← Documentation](README.md)
+[← Documentation](README.md) · [English](en/privacy.md)
 
 ## Le système n’envoie rien par défaut
 

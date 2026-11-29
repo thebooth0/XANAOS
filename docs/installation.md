@@ -1,6 +1,6 @@
 # Installer XanaOS
 
-[← Documentation](README.md)
+[← Documentation](README.md) · [English](en/installation.md)
 
 > XanaOS est en développement. Essayez-le d’abord dans une machine virtuelle ou
 > en session Live, et sauvegardez vos données avant d’installer sur un vrai

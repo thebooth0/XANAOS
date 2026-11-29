@@ -1,6 +1,6 @@
 # Jouer sur XanaOS
 
-[← Documentation](README.md)
+[← Documentation](README.md) · [English](en/gaming.md)
 
 La couche jeu est **facultative et isolée** : les lanceurs sont des Flatpak
 (dépôt Flathub), installés seulement si vous le demandez. Le système Debian
