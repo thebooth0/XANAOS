@@ -31,6 +31,15 @@ for d in "$ROOT"/packages/xanaos-*/; do
 		grep -q "^$field:" "$ctl" || err "$pkg : champ $field absent"
 	done
 	grep -qx "Package: $pkg" "$ctl" || err "$pkg : nom différent dans control"
+	# La version du paquet vient de son changelog (scripts/bump-package.sh).
+	log="$d/usr/share/doc/$pkg/changelog"
+	if [ ! -f "$log" ]; then
+		err "$pkg : changelog absent ($log)"
+	elif command -v dpkg-parsechangelog >/dev/null \
+		&& [ "$(dpkg-parsechangelog -l "$log" -S Source 2>/dev/null)" != "$pkg" ]; then
+		err "$pkg : changelog illisible ou d'un autre paquet"
+	fi
+	grep -q '@VERSION@' "$ctl" && err "$pkg : @VERSION@ n'est plus remplacé (version propre à chaque paquet)"
 	if [ -f "$d/DEBIAN/conffiles" ]; then
 		while read -r c; do
 			[ -e "$d$c" ] || err "$pkg : conffile absent $c"

@@ -121,6 +121,17 @@ puis choisissez-le dans les propriétés du jeu (*Compatibilité*). Pour activer
 GameMode et MangoHud sur un jeu : `gamemoderun mangohud %command%` dans ses
 options de lancement.
 
+## Fermer une application figée
+
+| Situation | Que faire |
+|---|---|
+| La fenêtre ne répond plus | **Ctrl+Alt+Échap**, puis cliquer sur la fenêtre (Échap pour annuler) |
+| Jeu en plein écran, appli sans fenêtre | **Ctrl+Maj+Échap** : **Forcer la fermeture**, choisir dans la liste |
+| Voir ce qui consomme le processeur ou la mémoire | **Meta+Échap** : Surveillance du système |
+| Depuis un terminal | `xanaos-force-quit NOM` (comme `pkill`) |
+
+Ce qui n’était pas enregistré dans l’application est perdu.
+
 ## Diagnostic
 
 ```bash

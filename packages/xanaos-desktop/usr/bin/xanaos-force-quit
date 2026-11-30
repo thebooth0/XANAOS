@@ -1,0 +1,172 @@
+#!/usr/bin/env bash
+# xanaos-force-quit — fermer de force une application figée, sans terminal.
+#   xanaos-force-quit              menu (clic sur la fenêtre, liste, moniteur)
+#   xanaos-force-quit --window     cliquer sur la fenêtre à fermer (KWin)
+#   xanaos-force-quit --list       choisir l'application dans une liste
+#   xanaos-force-quit --print      afficher la liste (terminal, sans rien fermer)
+#   xanaos-force-quit NOM          fermer les processus NOM de l'utilisateur (comme pkill)
+# Ancien nom accepté : xanaos-forcer-fermeture.
+#
+# Sous Wayland, xkill n'existe pas : c'est KWin qui sait quelle fenêtre
+# appartient à quel processus. « --window » utilise donc son action « Détruire
+# une fenêtre » (aussi sur Meta+Ctrl+Échap et Ctrl+Alt+Échap). La liste ne
+# touche qu'aux processus de l'utilisateur, jamais à ceux de la session.
+set -Euo pipefail
+title='Forcer la fermeture'
+# Délai laissé à l'application pour se fermer proprement avant SIGKILL.
+grace=3
+
+# Processus de la session Plasma : les fermer casserait le bureau.
+protected() {
+    case "$1" in
+        plasmashell|kwin_*|ksmserver|kded6|kglobalacceld|kactivitymanage*|\
+        startplasma-*|plasma_session|plasma-*|org_kde_powerde*|polkit-kde-*|\
+        ksystemstats|kscreen_backend*|kwalletd*|ksecretd|kdeconnectd|baloo*|\
+        xdg-*|Xwayland|xembedsniproxy|gmenudbusmenupr*|systemd*|\(sd-pam\)|\
+        dbus-*|pipewire*|wireplumber|sddm*|gamemoded|at-spi*|kaccess|\
+        xanaos-*|kdialog|bash|sh|dash|zsh|fish|sleep|ps|awk|sort|ssh-agent|\
+        gpg-agent|agent|DiscoverNotifi*|kiod6|kioworker|ksplashqml|\
+        flatpak-*|bwrap|p11-kit-*|gvfs*|dconf-service|obexd|evolution-*)
+            return 0 ;;
+    esac
+    return 1
+}
+
+# Sous Plasma 6, chaque application lancée est une unité systemd de
+# l'utilisateur (app-….service ou app-….scope) qui regroupe tous ses
+# processus : on ferme ainsi l'application entière (onglets de Firefox, Wine…)
+# et on affiche son vrai nom.
+# Une ligne par application : « unité<TAB>nom<TAB>Mio », triée par mémoire.
+app_list() {
+    local units
+    mapfile -t units < <(systemctl --user list-units --type=service,scope \
+        --state=running --no-legend --plain 'app-*' 2>/dev/null | awk '{print $1}')
+    [ ${#units[@]} -gt 0 ] || return 0
+    systemctl --user show -p Id,Description,MemoryCurrent "${units[@]}" 2>/dev/null \
+    | awk -F= '
+        /^Id=/ { id=substr($0,4) }
+        /^Description=/ { d=substr($0,13) }
+        /^MemoryCurrent=/ { m=$2 }
+        /^$/ { out() }
+        END { out() }
+        function out() {
+            if (id == "") return
+            printf "%s\t%s\t%d\n", id, d, (m ~ /^[0-9]+$/ ? m/1048576 : 0)
+            id=""; d=""; m=""
+        }' \
+    | sort -t$'\t' -k3,3nr \
+    | while IFS=$'\t' read -r unit desc mib; do
+        case "$unit" in
+            # Services de la session, sans fenêtre à fermer.
+            app-im\\x2dlaunch@*|app-org.kde.xwaylandvideobridge@*|\
+            app-org.kde.kdeconnect.daemon@*|app-org.kde.discover.notifier@*|\
+            app-xanaos*|app-*plasma*|app-*kwin*) continue ;;
+        esac
+        # Un scope n'a pas de description lisible : on la tire de son nom
+        # (app-flatpak-org.prismlauncher.PrismLauncher-123.scope → PrismLauncher).
+        if [ -z "$desc" ] || [ "$desc" = "$unit" ]; then
+            desc="$(sed -E 's/^app-(flatpak-)?//; s/(@[^.]*)?\.(service|scope)$//; s/-[0-9]+$//; s/\\x2d/-/g; s/.*\.//' <<<"$unit")"
+        fi
+        printf '%s\t%s\t%s\n' "$unit" "$desc" "$mib"
+    done
+}
+
+# Ferme une application lancée par Plasma (toute son unité systemd).
+kill_unit() {
+    local unit="$1" i
+    systemctl --user kill --signal=SIGTERM "$unit" 2>/dev/null || return 1
+    for ((i = 0; i < grace * 10; i++)); do
+        systemctl --user is-active --quiet "$unit" || return 0
+        sleep 0.1
+    done
+    systemctl --user kill --signal=SIGKILL "$unit" 2>/dev/null || true
+    sleep 0.3
+    ! systemctl --user is-active --quiet "$unit"
+}
+
+# Ferme tous les processus de l'utilisateur portant ce nom (usage terminal) :
+# SIGTERM d'abord (l'appli peut sauvegarder), SIGKILL ensuite.
+kill_app() {
+    local name="$1" uid i
+    uid="$(id -u)"
+    if protected "$name"; then
+        echo "« $name » fait partie de la session : il n'est pas fermé." >&2
+        return 2
+    fi
+    pgrep -u "$uid" -x "$name" >/dev/null || { echo "Aucun processus « $name »." >&2; return 1; }
+    pkill -TERM -u "$uid" -x "$name" || true
+    for ((i = 0; i < grace * 10; i++)); do
+        pgrep -u "$uid" -x "$name" >/dev/null || return 0
+        sleep 0.1
+    done
+    pkill -KILL -u "$uid" -x "$name" || true
+    sleep 0.3
+    ! pgrep -u "$uid" -x "$name" >/dev/null
+}
+
+need_gui() {
+    command -v kdialog >/dev/null 2>&1 || { echo 'kdialog est nécessaire.' >&2; exit 1; }
+}
+
+pick_window() {
+    if qdbus6 org.kde.KWin /KWin org.kde.KWin.killWindow >/dev/null 2>&1; then
+        if command -v kdialog >/dev/null 2>&1; then
+            kdialog --title "$title" \
+                --passivepopup 'Cliquez sur la fenêtre à fermer (Échap pour annuler).' 4 || true
+        fi
+        return 0
+    fi
+    echo "KWin ne répond pas : utilisez « $0 --list »." >&2
+    command -v kdialog >/dev/null 2>&1 && kdialog --title "$title" \
+        --sorry "KWin ne répond pas. Choisissez plutôt l'application dans la liste."
+    return 1
+}
+
+pick_list() {
+    need_gui
+    local args=() unit desc mib choice name
+    declare -A names=()
+    while IFS=$'\t' read -r unit desc mib; do
+        names[$unit]="$desc"
+        args+=("$unit" "$desc — $mib Mio")
+    done < <(app_list)
+    [ ${#args[@]} -gt 0 ] || { kdialog --title "$title" --sorry 'Aucune application à fermer.'; return 0; }
+    choice="$(kdialog --title "$title" --geometry 560x480 --menu \
+        "Application à fermer de force.\nCe qui n'est pas enregistré dans cette application sera perdu.\nPour un jeu lancé depuis Steam, fermer Steam ferme aussi le jeu : cliquez plutôt sur la fenêtre du jeu." \
+        "${args[@]}")" || return 0
+    [ -n "$choice" ] || return 0
+    name="${names[$choice]:-$choice}"
+    kdialog --title "$title" --warningcontinuecancel \
+        "Fermer de force « $name » ?\nCe qui n'est pas enregistré sera perdu." \
+        --continue-label 'Fermer' || return 0
+    if kill_unit "$choice"; then
+        kdialog --title "$title" --passivepopup "« $name » a été fermé." 4
+    else
+        kdialog --title "$title" --error "« $name » n'a pas pu être fermé."
+    fi
+}
+
+menu() {
+    need_gui
+    local choice
+    choice="$(kdialog --title "$title" --geometry 560x300 --menu \
+        'Une application ne répond plus ?' \
+        window 'Cliquer sur sa fenêtre  (raccourci : Ctrl+Alt+Échap)' \
+        list   'La choisir dans une liste  (pour un jeu en plein écran, une appli sans fenêtre…)' \
+        monitor 'Ouvrir la Surveillance du système  (Meta+Échap)')" || return 0
+    case "$choice" in
+        window) pick_window ;;
+        list) pick_list ;;
+        monitor) exec plasma-systemmonitor ;;
+    esac
+}
+
+case "${1:-}" in
+    '') menu ;;
+    --window|--fenetre) pick_window ;;
+    --list|--liste) pick_list ;;
+    --print) app_list | awk -F'\t' '{ printf "%-32s %6s Mio  %s\n", $2, $3, $1 }' ;;
+    -h|--help) sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//' ;;
+    -*) echo "Option inconnue : $1 (voir --help)" >&2; exit 2 ;;
+    *) kill_app "$1" && echo "« $1 » fermé." ;;
+esac

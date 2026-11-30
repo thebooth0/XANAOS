@@ -1,0 +1,11 @@
+xanaos-branding (0.2.0~dev2+1) trixie; urgency=medium
+
+  * Nouveau fichier /usr/share/xanaos/version : version du système, indépendante de celle des paquets.
+
+ -- XanaOS <xanaos@localhost>  Mon, 30 Nov 2026 19:36:19 +0100
+
+xanaos-branding (0.2.0~dev2) trixie; urgency=medium
+
+  * Version publiée avec XanaOS 0.2.0~dev2 (base Debian 13).
+
+ -- XanaOS <xanaos@localhost>  Sat, 28 Nov 2026 20:43:43 +0000

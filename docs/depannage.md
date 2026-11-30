@@ -56,6 +56,14 @@ lire les erreurs.
 **`apt` signale une architecture non prise en charge pour git.xanaos.org.**
 Voir [Mises à jour](mises-a-jour.md#le-dépôt-xanaos).
 
+**Une application ou un jeu est figé et ne se ferme pas.**
+Appuyez sur **Ctrl+Alt+Échap** (ou Meta+Ctrl+Échap) : le curseur devient une
+tête de mort, cliquez sur la fenêtre figée pour la fermer de force (Échap pour
+annuler). Sans fenêtre à viser, **Ctrl+Maj+Échap** ouvre **Forcer la
+fermeture**, qui liste les applications ouvertes. Dans un terminal :
+`xanaos-force-quit NOM` (comme `pkill`). Ce qui n’était pas enregistré est
+perdu. Fermer Steam ferme aussi le jeu qu’il a lancé.
+
 **Le son a du retard (musique, appels, jeux de rythme).**
 `xanaos-audio-lowlatency on` active un profil PipeWire faible latence pour
 votre compte (vérifiable avec `pw-top`). Si le son se met à craquer, revenez au

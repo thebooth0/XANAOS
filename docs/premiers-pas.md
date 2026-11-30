@@ -87,6 +87,7 @@ xanaos-user-setup --force
 | Commande | Usage |
 |---|---|
 | `xanaos-games` | Interface de la couche jeu et du mode jeu |
+| `xanaos-force-quit` | Fermer de force une application figée (Ctrl+Alt+Échap : cliquer sur la fenêtre) |
 | `xanaos-mode game` / `work` / `toggle` | Mode jeu |
 | `sudo xanaos-gaming-setup list` | Logiciels de jeu disponibles et installés |
 | `xanaos-gpu-setup --detect` | Carte graphique et pilote recommandé |

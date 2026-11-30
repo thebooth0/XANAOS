@@ -11,7 +11,7 @@
 | [`scripts/`](../scripts/) | Construction des paquets et de l’ISO, vérifications, publication |
 | [`site/`](../site/) | Pages statiques (`web/`), serveur de statistiques anonymes (`stats/`), déploiement ([`DEPLOIEMENT.md`](../site/DEPLOIEMENT.md)) |
 | [`docs/`](.) | Cette documentation et ses captures (`images/`, Git LFS) |
-| [`VERSION`](../VERSION) | Version des paquets et de l’ISO |
+| [`VERSION`](../VERSION) | Version du système (ISO, `/usr/share/xanaos/version`) ; chaque paquet a la sienne |
 
 ### Les paquets
 
@@ -29,7 +29,9 @@
 Chaque fichier d’un paquet se trouve dans `packages/<paquet>/` au chemin où il
 sera installé (par exemple `packages/xanaos-gaming/usr/bin/xanaos-mode`). Le
 dossier `DEBIAN/` contient `control` (sans `Version` ni `Installed-Size`,
-ajoutés à la construction), `conffiles` et les scripts du mainteneur. Les
+ajoutés à la construction), `conffiles` et les scripts du mainteneur. La
+version du paquet est celle de la première entrée de son changelog,
+`packages/<paquet>/usr/share/doc/<paquet>/changelog` (format Debian). Les
 sections « Automatically added by dh_… » de ces scripts viennent de debhelper
 et sont conservées telles quelles.
 
@@ -102,14 +104,29 @@ dans [`TESTS.md`](../TESTS.md).
 
 ### Une mise à jour des paquets
 
-Les paquets sont servis par le registre Debian de `git.xanaos.org`.
+Les paquets sont servis par le registre Debian de `git.xanaos.org`, qui garde
+toutes les versions publiées. Comme dans Debian, **chaque paquet a sa
+propre version** : corriger une application ne demande pas de nouvelle
+version de XanaOS.
 
-1. Augmenter [`VERSION`](../VERSION) (par exemple `0.2.0~dev2` →
-   `0.2.0~dev3`) : un poste n’installe qu’une version supérieure, et le
-   registre refuse de remplacer une version publiée.
-2. `make publish-dry-run` : construit et vérifie sans rien envoyer.
-3. `make publish` : vérifie, teste, puis envoie tous les paquets.
+1. Pour chaque paquet modifié, ajouter une version à son changelog :
+
+   ```bash
+   make bump PKG=xanaos-desktop MSG="Ajout de Forcer la fermeture"
+   ```
+
+   La version passe de `0.2.0~dev2` à `0.2.0~dev2+1`, puis `+2`… (`V=0.3.0`
+   pour en choisir une). Un poste n’installe qu’une version supérieure.
+2. `make publish-dry-run` : construit, compare au dépôt, n’envoie rien.
+3. `make publish` : vérifie, teste, puis envoie **seulement** les paquets dont
+   la version est nouvelle. Un paquet déjà publié dont le contenu a changé
+   sans nouvelle version est refusé, avec la commande `make bump` à lancer.
 4. Commiter et pousser.
+
+[`VERSION`](../VERSION) est la version du système : elle ne change que pour
+une nouvelle ISO (par exemple `0.2.0~dev3`). Elle est livrée par
+`xanaos-branding` dans `/usr/share/xanaos/version`, qu’il faut donc publier
+de nouveau (`make bump PKG=xanaos-branding …`).
 
 Les identifiants viennent du gestionnaire d’identifiants de Git, ou de
 `GITEA_USER`/`GITEA_TOKEN` (jeton avec `write:package`).

@@ -1,0 +1,24 @@
+[Desktop Entry]
+Type=Application
+Name=Forcer la fermeture
+Name[en]=Force Quit
+GenericName=Fermer une application figée
+GenericName[en]=Close a frozen application
+Comment=Fermer de force une application qui ne répond plus
+Comment[en]=Force a frozen application to close
+Exec=xanaos-force-quit
+Icon=process-stop
+Categories=System;Utility;
+Keywords=kill;xkill;pkill;tuer;figé;bloqué;freeze;force;quitter;processus;
+X-KDE-Shortcuts=Ctrl+Shift+Esc
+Actions=window;list;
+
+[Desktop Action window]
+Name=Cliquer sur la fenêtre à fermer
+Name[en]=Click the window to close
+Exec=xanaos-force-quit --window
+
+[Desktop Action list]
+Name=Choisir dans la liste
+Name[en]=Choose from a list
+Exec=xanaos-force-quit --list

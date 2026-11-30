@@ -1,0 +1,5 @@
+xanaos-installer (0.2.0~dev2) trixie; urgency=medium
+
+  * Version publiée avec XanaOS 0.2.0~dev2 (base Debian 13).
+
+ -- XanaOS <xanaos@localhost>  Sat, 28 Nov 2026 20:43:43 +0000

@@ -203,7 +203,10 @@ def plantages_7j():
 
 
 def version_xanaos():
-    return cmd("dpkg-query", "-W", "-f=${Version}", "xanaos-desktop").strip()[:40]
+    # Version du système (livrée par xanaos-branding) ; les paquets xanaos-*
+    # ont chacun leur version. Avant 0.2.0~dev2+1 : celle de xanaos-desktop.
+    v = lire("/usr/share/xanaos/version").strip()
+    return (v or cmd("dpkg-query", "-W", "-f=${Version}", "xanaos-desktop").strip())[:40]
 
 
 def collecter(identifiant=None):

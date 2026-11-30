@@ -87,6 +87,7 @@ xanaos-user-setup --force
 | Command | Use |
 |---|---|
 | `xanaos-games` | Gaming layer and game mode GUI |
+| `xanaos-force-quit` | Force a frozen application to close (Ctrl+Alt+Esc: click the window) |
 | `xanaos-mode game` / `work` / `toggle` | Game mode |
 | `sudo xanaos-gaming-setup list` | Available and installed gaming software |
 | `xanaos-gpu-setup --detect` | Graphics card and recommended driver |

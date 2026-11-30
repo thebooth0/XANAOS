@@ -1,0 +1,14 @@
+xanaos-desktop (0.2.0~dev2+1) trixie; urgency=medium
+
+  * Nouvel outil « Forcer la fermeture » (xanaos-force-quit) : clic sur la fenêtre figée ou liste des applications, Ctrl+Maj+Échap.
+  * Ctrl+Alt+Échap ajouté au raccourci « Détruire une fenêtre » de KWin.
+  * Dépend de xanaos-branding (>= 0.2.0~dev2) : chaque paquet a sa version.
+  * Guide : section « Fermer une application figée » ; crédits des captures.
+
+ -- XanaOS <xanaos@localhost>  Mon, 30 Nov 2026 19:36:19 +0100
+
+xanaos-desktop (0.2.0~dev2) trixie; urgency=medium
+
+  * Version publiée avec XanaOS 0.2.0~dev2 (base Debian 13).
+
+ -- XanaOS <xanaos@localhost>  Sat, 28 Nov 2026 20:43:43 +0000

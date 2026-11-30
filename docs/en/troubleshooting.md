@@ -55,6 +55,13 @@ the errors.
 **`apt` reports an unsupported architecture for git.xanaos.org.**
 See [Updates](updates.md#the-xanaos-repository).
 
+**An application or a game is frozen and won’t close.**
+Press **Ctrl+Alt+Esc** (or Meta+Ctrl+Esc): the cursor turns into a skull,
+click the frozen window to force it closed (Esc to cancel). With no window to
+aim at, **Ctrl+Shift+Esc** opens **Force Quit** (*Forcer la fermeture*), which
+lists open applications. From a terminal: `xanaos-force-quit NAME` (like
+`pkill`). Unsaved work is lost. Closing Steam also closes the game it started.
+
 **Audio lags (music, calls, rhythm games).**
 `xanaos-audio-lowlatency on` enables a low-latency PipeWire profile for your
 account (check with `pw-top`). If audio starts crackling, go back to the

@@ -1,6 +1,11 @@
 #!/bin/bash
 # Construit les paquets Debian xanaos-* depuis packages/<paquet>/ (arborescence
 # du système + DEBIAN/) vers out/packages/. Ne nécessite pas les droits root.
+#
+# Chaque paquet a sa propre version, comme dans Debian : celle de la première
+# entrée de packages/<paquet>/usr/share/doc/<paquet>/changelog (voir
+# scripts/bump-package.sh). VERSION est la version du système (ISO, statistiques),
+# livrée par xanaos-branding dans /usr/share/xanaos/version.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -13,9 +18,8 @@ if [ -z "${SOURCE_DATE_EPOCH:-}" ]; then
 	SOURCE_DATE_EPOCH="$(git -C "$ROOT" log -1 --format=%ct 2>/dev/null || date +%s)"
 fi
 export SOURCE_DATE_EPOCH
-CHANGELOG_DATE="$(LC_ALL=C date -u -R -d "@$SOURCE_DATE_EPOCH")"
 
-for tool in dpkg-deb gzip md5sum; do
+for tool in dpkg-deb dpkg-parsechangelog gzip md5sum; do
 	command -v "$tool" >/dev/null || { echo "Outil manquant : $tool" >&2; exit 1; }
 done
 
@@ -28,17 +32,23 @@ rm -f "$OUT"/xanaos-*_*.deb
 for src in "$ROOT"/packages/xanaos-*/; do
 	pkg="$(basename "$src")"
 	st="$STAGE/$pkg"
-	echo "==> $pkg $VERSION"
+	log="$src/usr/share/doc/$pkg/changelog"
+	[ -f "$log" ] || { echo "$pkg : changelog absent ($log)" >&2; exit 1; }
+	pkgver="$(dpkg-parsechangelog -l "$log" -S Version)"
+	[ "$(dpkg-parsechangelog -l "$log" -S Source)" = "$pkg" ] \
+		|| { echo "$pkg : le changelog porte un autre nom de paquet" >&2; exit 1; }
+	echo "==> $pkg $pkgver"
 	rm -rf "$st"
 	mkdir -p "$st"
 	cp -a "$src/." "$st/"
 	# Caches Python éventuellement laissés par des essais locaux.
 	find "$st" -name __pycache__ -type d -prune -exec rm -rf {} +
 
-	doc="$st/usr/share/doc/$pkg"
-	mkdir -p "$doc"
-	printf '%s (%s) trixie; urgency=medium\n\n  * Construction XanaOS %s (base Debian 13).\n\n -- XanaOS <xanaos@localhost>  %s\n' \
-		"$pkg" "$VERSION" "$VERSION" "$CHANGELOG_DATE" | gzip -9n > "$doc/changelog.gz"
+	gzip -9n "$st/usr/share/doc/$pkg/changelog"
+	if [ "$pkg" = xanaos-branding ]; then
+		mkdir -p "$st/usr/share/xanaos"
+		printf '%s\n' "$VERSION" > "$st/usr/share/xanaos/version"
+	fi
 	for f in "${compress_docs[@]}"; do
 		[ -f "$st/$f" ] && gzip -9n "$st/$f"
 	done
@@ -51,10 +61,9 @@ for src in "$ROOT"/packages/xanaos-*/; do
 
 	# DEBIAN/ : version, taille installée, sommes MD5.
 	ctl="$st/DEBIAN/control"
-	sed -i "s/@VERSION@/$VERSION/g" "$ctl"
 	size="$(cd "$st" && find . -path ./DEBIAN -prune -o \( -type f -o -type l \) -printf '%s\n' \
 		| awk '{ s += int(($1 + 1023) / 1024) } END { print s + 0 }')"
-	sed -i "/^Package:/a Version: $VERSION" "$ctl"
+	sed -i "/^Package:/a Version: $pkgver" "$ctl"
 	sed -i "/^Architecture:/a Installed-Size: $size" "$ctl"
 	# Comme dh_md5sums : les conffiles ne figurent pas dans md5sums.
 	(cd "$st" && find . -path ./DEBIAN -prune -o -type f -printf '%P\n' | LC_ALL=C sort \
@@ -67,7 +76,7 @@ for src in "$ROOT"/packages/xanaos-*/; do
 	done
 
 	find "$st" -exec touch -h -d "@$SOURCE_DATE_EPOCH" {} +
-	dpkg-deb --root-owner-group -Zxz --build "$st" "$OUT/${pkg}_${VERSION}_all.deb" >/dev/null
+	dpkg-deb --root-owner-group -Zxz --build "$st" "$OUT/${pkg}_${pkgver}_all.deb" >/dev/null
 done
 
 echo

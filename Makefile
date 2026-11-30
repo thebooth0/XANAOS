@@ -1,4 +1,4 @@
-.PHONY: all check test packages iso iso-arm64 clean publish publish-dry-run site publish-iso hooks check-publication
+.PHONY: all check test packages iso iso-arm64 clean publish publish-dry-run bump site publish-iso hooks check-publication
 
 all: iso
 
@@ -22,12 +22,16 @@ iso-arm64: check
 clean:
 	./scripts/clean.sh
 
-# Dépôt APT : envoie les paquets sur git.xanaos.org.
+# Dépôt APT : envoie sur git.xanaos.org les paquets dont la version est nouvelle.
 publish: check test
 	./scripts/publish-packages.sh
 
 publish-dry-run:
 	./scripts/publish-packages.sh --dry-run
+
+# Nouvelle version d'un seul paquet : make bump PKG=xanaos-desktop MSG="…" [V=0.3.0]
+bump:
+	./scripts/bump-package.sh "$(PKG)" "$(MSG)" $(V)
 
 # Site et ISO : SITE_SERVEUR=root@xanaos-web (voir site/DEPLOIEMENT.md).
 site:

@@ -1,0 +1,11 @@
+xanaos-gaming (0.2.0~dev2+1) trixie; urgency=medium
+
+  * xanaos-mode : le bureau « Jeu » reçoit le fond XanaOS, et « xanaos-mode work » ramène sur « Travail » quand la session s'est rouverte sur « Jeu ».
+
+ -- XanaOS <xanaos@localhost>  Mon, 30 Nov 2026 19:36:19 +0100
+
+xanaos-gaming (0.2.0~dev2) trixie; urgency=medium
+
+  * Version publiée avec XanaOS 0.2.0~dev2 (base Debian 13).
+
+ -- XanaOS <xanaos@localhost>  Sat, 28 Nov 2026 20:43:43 +0000
